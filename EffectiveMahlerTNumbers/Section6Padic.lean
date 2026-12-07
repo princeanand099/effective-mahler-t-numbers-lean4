@@ -42,9 +42,18 @@ lemma padicTauTilde_mono (τ : ℕ → ℕ) {d₁ d₂ : ℕ} (h12 : d₁ ≤ d�
     padicTauTilde τ d₁ ≤ padicTauTilde τ d₂ :=
   Finset.sup_mono (Finset.Icc_subset_Icc_right h12)
 
+/-- Exact integer value of `B_p(n, d)` for computable p-adic parameter generation. -/
+def padeBpNat (p n d : ℕ) : ℕ :=
+  72 * (64 * d ^ 3 * 256 ^ d) ^ n * p ^ (2 * (1 + padicValNat p d))
+
+lemma padeBpNat_cast (p n d : ℕ) : (padeBpNat p n d : ℝ) = padeBp p n d := by
+  unfold padeBpNat padeBp
+  push_cast
+  ring
+
 /-- The p-adic exponent `v_d ≥ 1` satisfying `p ^ v_d ≥ B_p(d - 1, d) ^ (2 d^2)` from (6.1). -/
-noncomputable def padicV (p d : ℕ) : ℕ :=
-  max 1 (Nat.clog p (Nat.ceil (padeBp p (d - 1) d ^ (2 * d ^ 2))))
+def padicV (p d : ℕ) : ℕ :=
+  max 1 (Nat.clog p (padeBpNat p (d - 1) d ^ (2 * d ^ 2)))
 
 lemma padicV_pos (p d : ℕ) : 1 ≤ padicV p d :=
   le_max_left 1 _
@@ -76,17 +85,19 @@ lemma padeBp_gt_two (p : ℕ) [Fact p.Prime] {n d : ℕ} (hd : 2 ≤ d) :
     one_le_pow₀ (by exact_mod_cast hp.one_le)
   nlinarith
 
-lemma padicV_pow_ge (p : ℕ) [Fact p.Prime] {d : ℕ} (hd : 2 ≤ d) :
+lemma padicV_pow_ge (p : ℕ) [Fact p.Prime] {d : ℕ} (_hd : 2 ≤ d) :
     padeBp p (d - 1) d ^ (2 * d ^ 2) ≤ (p : ℝ) ^ padicV p d := by
   have hp : p.Prime := Fact.out
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.one_le
-  set N := Nat.ceil (padeBp p (d - 1) d ^ (2 * d ^ 2))
-  have h1 : padeBp p (d - 1) d ^ (2 * d ^ 2) ≤ (N : ℝ) := Nat.le_ceil _
+  set N := padeBpNat p (d - 1) d ^ (2 * d ^ 2)
+  have h1 : padeBp p (d - 1) d ^ (2 * d ^ 2) = (N : ℝ) := by
+    dsimp [N]; rw [← padeBpNat_cast, Nat.cast_pow]
   have h2 : N ≤ p ^ Nat.clog p N := Nat.le_pow_clog hp.one_lt N
   have h2R : (N : ℝ) ≤ (p : ℝ) ^ Nat.clog p N := by exact_mod_cast h2
   have h3 : (p : ℝ) ^ Nat.clog p N ≤ (p : ℝ) ^ padicV p d :=
     pow_le_pow_right₀ hp1 (le_max_right 1 _)
-  exact le_trans h1 (le_trans h2R h3)
+  rw [h1]
+  exact le_trans h2R h3
 
 lemma padicV_pow_ge_n (p : ℕ) [Fact p.Prime] {n d : ℕ} (hd : 2 ≤ d) (_hn1 : 1 ≤ n) (hnd : n < d) :
     padeBp p n d ^ (2 * n ^ 2 + 3 * n) ≤ (p : ℝ) ^ padicV p d := by
@@ -131,20 +142,54 @@ lemma padicValNat_add_two_le_padicV (p : ℕ) [Fact p.Prime] {d : ℕ} (hd : 2 �
   have := pow_le_pow_right₀ hp1.le (le_of_lt hlt)
   linarith
 
-/-- The unique integer `k_d ∈ {1, ..., ℓ^2 - 1}` with `1 + k_d p^{v_d} ≡ ℓ (mod ℓ^2)` from (6.2). -/
-noncomputable def padicK (p : ℕ) [Fact p.Prime] (d : ℕ) : ℕ :=
-  (exists_unique_padic_k p (padicV p d)).exists.choose
+/-- The unique integer `k_d ∈ {1, ..., ℓ^2 - 1}` with `1 + k_d p^{v_d} ≡ ℓ (mod ℓ^2)` from (6.2),
+computed by finite search over `{1, ..., ℓ^2 - 1}`. -/
+def padicK (p d : ℕ) : ℕ :=
+  ((List.range ((auxPrime p) ^ 2)).tail.find?
+    (fun k => (1 + k * p ^ padicV p d) % (auxPrime p) ^ 2 == auxPrime p)).getD 1
 
 lemma padicK_spec (p : ℕ) [Fact p.Prime] (d : ℕ) :
     1 ≤ padicK p d ∧ padicK p d ≤ (auxPrime p) ^ 2 - 1 ∧
-      (1 + padicK p d * p ^ padicV p d) % (auxPrime p) ^ 2 = auxPrime p :=
-  (exists_unique_padic_k p (padicV p d)).exists.choose_spec
+      (1 + padicK p d * p ^ padicV p d) % (auxPrime p) ^ 2 = auxPrime p := by
+  have hl_ge2 : 2 ≤ auxPrime p := (auxPrime_prime p).two_le
+  have hl2_ge4 : 4 ≤ (auxPrime p) ^ 2 := by nlinarith
+  rcases (exists_unique_padic_k p (padicV p d)).exists with ⟨k₀, hk₀1, hk₀2, hk₀mod⟩
+  set L := (List.range ((auxPrime p) ^ 2)).tail
+  set pred : ℕ → Bool := fun k => (1 + k * p ^ padicV p d) % (auxPrime p) ^ 2 == auxPrime p
+  have hL_eq : L = (List.range ((auxPrime p) ^ 2 - 1)).map (· + 1) := by
+    have hpos : (auxPrime p) ^ 2 = ((auxPrime p) ^ 2 - 1) + 1 := by omega
+    rw [show L = (List.range ((auxPrime p) ^ 2)).tail from rfl, hpos, List.range_succ_eq_map]
+    rfl
+  have hk₀_mem : k₀ ∈ L := by
+    rw [hL_eq, List.mem_map]
+    refine ⟨k₀ - 1, ?_, by omega⟩
+    rw [List.mem_range]
+    omega
+  have hk₀_pred : pred k₀ = true := by
+    simp [pred, hk₀mod]
+  have hfind_ne : L.find? pred ≠ none := by
+    intro hnone
+    have := List.find?_eq_none.mp hnone k₀ hk₀_mem
+    simp [hk₀_pred] at this
+  rcases Option.ne_none_iff_exists'.mp hfind_ne with ⟨k, hk_find⟩
+  have hk_eq : padicK p d = k := by
+    change (L.find? pred).getD 1 = k
+    rw [hk_find]
+    rfl
+  rw [hk_eq]
+  have hk_mem : k ∈ L := List.mem_of_find?_eq_some hk_find
+  have hk_pred : pred k = true := List.find?_some hk_find
+  rw [hL_eq, List.mem_map] at hk_mem
+  rcases hk_mem with ⟨m, hm, rfl⟩
+  rw [List.mem_range] at hm
+  simp only [pred, beq_iff_eq] at hk_pred
+  exact ⟨by omega, by omega, hk_pred⟩
 
 /-- The integer `u_d := 1 + k_d p^{v_d}` from (6.2). -/
-noncomputable def padicU (p : ℕ) [Fact p.Prime] (d : ℕ) : ℕ :=
+def padicU (p d : ℕ) : ℕ :=
   1 + padicK p d * p ^ padicV p d
 
-lemma padicU_pos (p : ℕ) [Fact p.Prime] (d : ℕ) : 1 ≤ padicU p d := by
+lemma padicU_pos (p d : ℕ) : 1 ≤ padicU p d := by
   unfold padicU; omega
 
 /-- The p-adic binomial generator `η_d^{(p)} := (1 + k_d p^{v_d})^{1/d} ∈ ℤ_p` from (6.2). -/
@@ -227,13 +272,66 @@ lemma c2Padic_lt_one (p : ℕ) [Fact p.Prime] (n d : ℕ) : c2Padic p n d < 1 :=
       _ = 1 := Real.rpow_zero 2
   nlinarith
 
-/-- Raw p-adic epoch gating threshold `T_p^{raw}(D)` from (6.5). -/
-noncomputable def padicTRaw (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
+/-- Computable integer upper bound on `(c_2^{(p)}(n, d))⁻¹`. -/
+def c2PadicInvNat (p n d : ℕ) : ℕ :=
+  (n + 1).factorial * (2 * (n + 1).factorial * p ^ padicV p d) ^ (n + 1) * 2 ^ ((n + 1) * (n + 2))
+
+lemma c2PadicInvNat_pos (p : ℕ) [Fact p.Prime] (n d : ℕ) : 1 ≤ c2PadicInvNat p n d := by
+  unfold c2PadicInvNat
+  have hp : 1 ≤ p := (Fact.out : p.Prime).one_le
+  have h1 : 1 ≤ (n + 1).factorial := Nat.factorial_pos (n + 1)
+  have h2 : 1 ≤ (2 * (n + 1).factorial * p ^ padicV p d) ^ (n + 1) :=
+    Nat.one_le_pow _ _ (by nlinarith [Nat.one_le_pow (padicV p d) p hp])
+  have h3 : 1 ≤ 2 ^ ((n + 1) * (n + 2)) := Nat.one_le_pow _ _ (by norm_num)
+  exact Nat.mul_pos (Nat.mul_pos h1 h2) h3
+
+lemma c2Padic_inv_le_nat (p : ℕ) [Fact p.Prime] (n d : ℕ) :
+    (c2Padic p n d)⁻¹ ≤ (c2PadicInvNat p n d : ℝ) := by
+  unfold c2Padic c1Padic c2PadicInvNat
+  have hp : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_le
+  have hf : (1 : ℝ) ≤ (Nat.factorial (n + 1) : ℝ) := by exact_mod_cast Nat.factorial_pos (n + 1)
+  have hpv : (1 : ℝ) ≤ (p : ℝ) ^ padicV p d := one_le_pow₀ hp
+  have hbase : (1 : ℝ) ≤ (2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d := by nlinarith
+  rw [mul_inv, inv_inv, ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2), neg_neg]
+  have hpow1 : ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ ((n : ℝ) + 1 / 2) ≤
+      ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ (n + 1 : ℕ) := by
+    conv_rhs => rw [← Real.rpow_natCast]
+    refine Real.rpow_le_rpow_of_exponent_le hbase ?_
+    push_cast; linarith
+  have hpow2 : (2 : ℝ) ^ ((n + 1 : ℝ) * ((n : ℝ) + 3 / 2)) ≤ (2 : ℝ) ^ ((n + 1) * (n + 2) : ℕ) := by
+    rw [← Real.rpow_natCast]
+    refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
+    push_cast; nlinarith
+  have hmul : (Nat.factorial (n + 1) : ℝ) *
+      ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ ((n : ℝ) + 1 / 2) *
+      (2 : ℝ) ^ ((n + 1 : ℝ) * ((n : ℝ) + 3 / 2)) ≤
+      (Nat.factorial (n + 1) : ℝ) *
+      ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ (n + 1 : ℕ) *
+      (2 : ℝ) ^ ((n + 1) * (n + 2) : ℕ) := by
+    have hnonneg1 : 0 ≤ (Nat.factorial (n + 1) : ℝ) *
+        ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ ((n : ℝ) + 1 / 2) := by
+      positivity
+    have hnonneg2 : 0 ≤ (2 : ℝ) ^ ((n + 1) * (n + 2) : ℕ) := by positivity
+    calc (Nat.factorial (n + 1) : ℝ) *
+          ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ ((n : ℝ) + 1 / 2) *
+          (2 : ℝ) ^ ((n + 1 : ℝ) * ((n : ℝ) + 3 / 2))
+        ≤ (Nat.factorial (n + 1) : ℝ) *
+          ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ ((n : ℝ) + 1 / 2) *
+          (2 : ℝ) ^ ((n + 1) * (n + 2) : ℕ) :=
+          mul_le_mul_of_nonneg_left hpow2 hnonneg1
+      _ ≤ (Nat.factorial (n + 1) : ℝ) *
+          ((2 : ℝ) * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ padicV p d) ^ (n + 1 : ℕ) *
+          (2 : ℝ) ^ ((n + 1) * (n + 2) : ℕ) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow1 (by positivity)) hnonneg2
+  exact le_trans hmul (by push_cast; rfl)
+
+/-- Raw p-adic epoch gating threshold `T_p^{raw}(D)` from (6.5) (computable integer upper bound). -/
+def padicTRaw (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
   max 2 ((Finset.Ico 1 D).sup fun n =>
-    Nat.ceil ((2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))))
+    (2 * c2PadicInvNat p n D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2))
 
 /-- Monotonized p-adic epoch gating threshold `T_p(D) := max_{3 ≤ D' ≤ D} T_p^{raw}(D')`. -/
-noncomputable def padicT (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
+def padicT (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
   max 2 ((Finset.Icc 3 D).sup (padicTRaw τ p))
 
 lemma padicT_ge_two (τ : ℕ → ℕ) (p D : ℕ) : 2 ≤ padicT τ p D :=
@@ -261,13 +359,39 @@ lemma padicT_rpow_ge (τ : ℕ → ℕ) (hτ2 : 16 ≤ τ 2) (p : ℕ) [Fact p.P
   have hT_ge1 : (1 : ℝ) ≤ (padicT τ p D : ℝ) := by
     exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (padicT_ge_two τ p D)
   have hmem : n ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨hn1, hnD⟩
-  have hceil_le : Nat.ceil ((2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))) ≤
-      padicT τ p D := by
+  set q : ℕ := (2 * (D + 2) + τ 2 - 1) / τ 2
+  have hterm_le : (2 * c2PadicInvNat p n D) ^ q ≤ padicT τ p D := by
     have h1 := Finset.le_sup (f := fun m =>
-      Nat.ceil ((2 / c2Padic p m D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)))) hmem
+      (2 * c2PadicInvNat p m D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2)) hmem
     exact le_trans h1 (le_trans (le_max_right 2 _) (padicTRaw_le_padicT τ p hD))
-  have hbase_le : (2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (padicT τ p D : ℝ) :=
-    le_trans (Nat.le_ceil _) (by exact_mod_cast hceil_le)
+  have h2c_le : 2 / c2Padic p n D ≤ (2 * c2PadicInvNat p n D : ℝ) := by
+    rw [div_eq_mul_inv]
+    have hinv := c2Padic_inv_le_nat p n D
+    push_cast
+    linarith
+  have h2c_ge1 : (1 : ℝ) ≤ (2 * c2PadicInvNat p n D : ℝ) := by
+    have := c2PadicInvNat_pos p n D
+    exact_mod_cast (by omega : 1 ≤ 2 * c2PadicInvNat p n D)
+  have hexp_le_q : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) ≤ (q : ℝ) := by
+    rw [div_le_iff₀ hτ2_pos]
+    have hnat : 2 * (D + 2) ≤ q * τ 2 := by
+      have hdm : τ 2 * q + (2 * (D + 2) + τ 2 - 1) % τ 2 = 2 * (D + 2) + τ 2 - 1 :=
+        Nat.div_add_mod (2 * (D + 2) + τ 2 - 1) (τ 2)
+      have hmod : (2 * (D + 2) + τ 2 - 1) % τ 2 < τ 2 := Nat.mod_lt _ (by omega)
+      have : τ 2 * q = q * τ 2 := mul_comm _ _
+      omega
+    have hR : (2 * (D + 2) : ℝ) ≤ (q : ℝ) * (τ 2 : ℝ) := by exact_mod_cast hnat
+    linarith
+  have hbase_le : (2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (padicT τ p D : ℝ) := by
+    calc (2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))
+        ≤ ((2 * c2PadicInvNat p n D : ℕ) : ℝ) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) := by
+          refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
+          simpa [Nat.cast_mul] using h2c_le
+      _ ≤ ((2 * c2PadicInvNat p n D : ℕ) : ℝ) ^ (q : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le (by simpa [Nat.cast_mul] using h2c_ge1) hexp_le_q
+      _ = (((2 * c2PadicInvNat p n D) ^ q : ℕ) : ℝ) := by
+          rw [Real.rpow_natCast, Nat.cast_pow]
+      _ ≤ (padicT τ p D : ℝ) := by exact_mod_cast hterm_le
   have hexp_pos : 0 < (τ 2 : ℝ) / (2 * ((D : ℝ) + 2)) := div_pos hτ2_pos hD2_pos
   have hpart1 : 2 / c2Padic p n D ≤ (padicT τ p D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) := by
     have hr := Real.rpow_le_rpow (Real.rpow_nonneg (by positivity) _) hbase_le (le_of_lt hexp_pos)
@@ -285,8 +409,8 @@ lemma padicT_rpow_ge (τ : ℕ → ℕ) (hτ2 : 16 ≤ τ 2) (p : ℕ) [Fact p.P
   exact ⟨hpart1, hpart2⟩
 
 /-- Initial exponent `e_1^{(p)} ≥ 1` satisfying `(p^{2 e_1})^4 ≥ 2 / c_2^{(p)}(1, 2)`. -/
-noncomputable def padicE1 (p : ℕ) : ℕ :=
-  max 1 (Nat.clog p (Nat.ceil (2 / c2Padic p 1 2)))
+def padicE1 (p : ℕ) : ℕ :=
+  max 1 (Nat.clog p (2 * c2PadicInvNat p 1 2))
 
 lemma padicE1_pos (p : ℕ) : 1 ≤ padicE1 p :=
   le_max_left 1 _
@@ -295,8 +419,13 @@ lemma padicE1_spec (p : ℕ) [Fact p.Prime] :
     2 / c2Padic p 1 2 ≤ ((p : ℝ) ^ (2 * padicE1 p)) ^ 4 := by
   have hp : p.Prime := Fact.out
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.one_le
-  set N := Nat.ceil (2 / c2Padic p 1 2)
-  have h1 : 2 / c2Padic p 1 2 ≤ (N : ℝ) := Nat.le_ceil _
+  set N := 2 * c2PadicInvNat p 1 2
+  have h1 : 2 / c2Padic p 1 2 ≤ (N : ℝ) := by
+    rw [div_eq_mul_inv]
+    have hinv := c2Padic_inv_le_nat p 1 2
+    dsimp [N]
+    push_cast
+    linarith
   have h2 : (N : ℝ) ≤ (p : ℝ) ^ Nat.clog p N := by exact_mod_cast Nat.le_pow_clog hp.one_lt N
   have h3 : (p : ℝ) ^ Nat.clog p N ≤ (p : ℝ) ^ padicE1 p :=
     pow_le_pow_right₀ hp1 (le_max_right 1 _)
@@ -317,7 +446,7 @@ structure PadicEpochState where
   HHigh : ℕ
 
 /-- Initial state at `k = 0` (paper's `k = 1`). -/
-noncomputable def padicEpochInit (p : ℕ) [Fact p.Prime] : PadicEpochState :=
+def padicEpochInit (p : ℕ) [Fact p.Prime] : PadicEpochState :=
   let q1 := p ^ padicE1 p
   { D := 2
     d := 2
@@ -327,7 +456,7 @@ noncomputable def padicEpochInit (p : ℕ) [Fact p.Prime] : PadicEpochState :=
     HHigh := 2 * padicU p 2 * (2 * q1) ^ 2 }
 
 /-- One step of the p-adic epoch-gated envelope recursion `(6.7)–(6.8)`. -/
-noncomputable def padicEpochStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
+def padicEpochStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
     (s : PadicEpochState) : PadicEpochState :=
   let nextPair : ℕ × ℕ :=
     if s.d < s.D then (s.D, s.d + 1)
@@ -345,16 +474,16 @@ noncomputable def padicEpochStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
     HHigh := 2 * padicU p d' * (2 * qH') ^ d' }
 
 /-- The `k`-th p-adic epoch state (0-indexed: `k = 0` corresponds to paper's `k = 1`). -/
-noncomputable def padicEpoch (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] : ℕ → PadicEpochState
+def padicEpoch (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] : ℕ → PadicEpochState
   | 0 => padicEpochInit p
   | k + 1 => padicEpochStep τ p (padicEpoch τ p k)
 
-noncomputable def padicD (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).D
-noncomputable def padicDeg (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).d
-noncomputable def padicQLow (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).qLow
-noncomputable def padicHLow (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).HLow
-noncomputable def padicQHigh (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).qHigh
-noncomputable def padicHHigh (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).HHigh
+def padicD (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).D
+def padicDeg (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).d
+def padicQLow (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).qLow
+def padicHLow (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).HLow
+def padicQHigh (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).qHigh
+def padicHHigh (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) : ℕ := (padicEpoch τ p k).HHigh
 
 lemma padicEpoch_deg_bounds (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (k : ℕ) :
     2 ≤ padicDeg τ p k ∧ padicDeg τ p k ≤ padicD τ p k := by
@@ -592,7 +721,7 @@ lemma padicDeg_frequently_eq (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 �
   exact ⟨m + (d - 2), by omega, by have := (hwalk (d - 2) le_rfl).2; omega⟩
 
 /-- The least index `K_0^{(p)}(n)` with `d_k^{(p)} = n + 1`. -/
-noncomputable def padicK0 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
+def padicK0 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
     (p : ℕ) [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) : ℕ :=
   Nat.find (padicDeg_frequently_eq τ hτ p (by omega : 2 ≤ n + 1) 0)
 
@@ -668,30 +797,76 @@ theorem lemma_6_2_ii (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
 
 /-! ## Part 3: The p-Adic Cantor Tree and Lemma 6.1 (Subsection 6.2) -/
 
-/-- State of the p-adic Cantor tree along a branch `ε : ℕ → Bool` at step `k` (0-indexed). -/
-structure PadicTreeNode (p : ℕ) [Fact p.Prime] where
+/-- Computable `j`-th coefficient of `(X - a)^d - q^d u ∈ ℤ[X]`. -/
+def padicTranslateCoeff (d u q : ℕ) (a : ℤ) (j : ℕ) : ℤ :=
+  if j ≤ d then
+    (Nat.choose d j : ℤ) * (-a) ^ (d - j) - if j = 0 then (q : ℤ) ^ d * (u : ℤ) else 0
+  else 0
+
+/-- Computable construction of `padicTranslatePoly d u q a = (X - a)^d - q^d u ∈ ℤ[X]`. -/
+def padicTranslatePolyComp (d u q : ℕ) (a : ℤ) : Polynomial ℤ :=
+  Polynomial.ofFinsupp ⟨
+    { support := (Finset.range (d + 1)).filter (fun j => padicTranslateCoeff d u q a j ≠ 0)
+      toFun := padicTranslateCoeff d u q a
+      mem_support_toFun := by
+        intro j
+        constructor
+        · intro hj
+          exact (Finset.mem_filter.mp hj).2
+        · intro hne
+          refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, hne⟩
+          by_contra h
+          have : ¬ j ≤ d := by omega
+          simp [padicTranslateCoeff, this] at hne }⟩
+
+lemma padicTranslatePolyComp_eq (d u q : ℕ) (a : ℤ) :
+    padicTranslatePolyComp d u q a = padicTranslatePoly d u q a := by
+  ext j
+  change padicTranslateCoeff d u q a j = (padicTranslatePoly d u q a).coeff j
+  unfold padicTranslateCoeff padicTranslatePoly
+  rw [Polynomial.coeff_sub, Polynomial.coeff_C, sub_eq_add_neg (X : Polynomial ℤ), add_pow,
+    Polynomial.finsetSum_coeff]
+  have hterm : ∀ m ∈ Finset.range (d + 1),
+      (X ^ m * (-C a) ^ (d - m) * (d.choose m : Polynomial ℤ)).coeff j =
+        if m = j then (d.choose j : ℤ) * (-a) ^ (d - j) else 0 := by
+    intro m _
+    rw [← Polynomial.C_neg, ← Polynomial.C_pow, ← Polynomial.C_eq_natCast,
+      mul_assoc, ← Polynomial.C_mul, mul_comm (X ^ m), Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_pow]
+    by_cases hmj : m = j
+    · subst hmj; simp [mul_comm]
+    · have hjm : j ≠ m := Ne.symm hmj
+      simp [hmj, hjm]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
+  by_cases hjd : j ≤ d
+  · have hmem : j ∈ Finset.range (d + 1) := Finset.mem_range.mpr (by omega)
+    simp [hjd, hmem]
+  · have hnot : j ∉ Finset.range (d + 1) := by
+      rw [Finset.mem_range]; omega
+    have hj0 : j ≠ 0 := by omega
+    simp [hjd, hnot, hj0]
+
+/-- Computable discrete state of the p-adic Cantor tree along a branch `ε : ℕ → Bool` at step `k`. -/
+structure PadicTreeData where
   e : ℕ
   a : ℤ
-  α : ℤ_[p]
   F : Polynomial ℤ
   H : ℕ
 
-/-- Initial tree node at `k = 0` (paper's `k = 1`). -/
-noncomputable def padicTreeInit (p : ℕ) [Fact p.Prime] : PadicTreeNode p :=
+/-- Initial tree data at `k = 0` (paper's `k = 1`). -/
+def padicTreeInit (p : ℕ) [Fact p.Prime] : PadicTreeData :=
   let e0 := padicE1 p
   let q0 := p ^ e0
-  let α0 : ℤ_[p] := (p : ℤ_[p]) ^ e0 * padicEta p 2
-  let F0 := padicTranslatePoly 2 (padicU p 2) q0 0
+  let F0 := padicTranslatePolyComp 2 (padicU p 2) q0 0
   { e := e0
     a := 0
-    α := α0
     F := F0
     H := polyHeight F0 }
 
 /-- One step of the p-adic Cantor tree recursion `(6.9)–(6.12)` from step `k` to `k + 1`,
 consuming the bit `ε k : Bool`. -/
-noncomputable def padicTreeStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
-    (k : ℕ) (bit : Bool) (s : PadicTreeNode p) : PadicTreeNode p :=
+def padicTreeStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
+    (k : ℕ) (bit : Bool) (s : PadicTreeData) : PadicTreeData :=
   let dk := padicDeg τ p k
   let dk1 := padicDeg τ p (k + 1)
   let e1 := Nat.clog p (p ^ 3 * s.H ^ (τ dk))
@@ -700,32 +875,49 @@ noncomputable def padicTreeStep (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
   let approx := padicBinomApprox p dk (padicK p dk) (padicV p dk) e1
   let raw : ℤ := s.a + ((p ^ s.e : ℕ) : ℤ) * approx + (1 + b) * ((p ^ (e1 - 2) : ℕ) : ℤ)
   let a1 : ℤ := raw % (q1 : ℤ)
-  let α1 : ℤ_[p] := (a1 : ℤ_[p]) + (p : ℤ_[p]) ^ e1 * padicEta p dk1
-  let F1 := padicTranslatePoly dk1 (padicU p dk1) q1 a1
+  let F1 := padicTranslatePolyComp dk1 (padicU p dk1) q1 a1
   { e := e1
     a := a1
-    α := α1
     F := F1
     H := polyHeight F1 }
 
-/-- The `k`-th tree node along `ε : ℕ → Bool`. -/
-noncomputable def padicTree (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
-    (ε : ℕ → Bool) : ℕ → PadicTreeNode p
+/-- The `k`-th computable tree data along `ε : ℕ → Bool`. -/
+def padicTree (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
+    (ε : ℕ → Bool) : ℕ → PadicTreeData
   | 0 => padicTreeInit p
   | k + 1 => padicTreeStep τ p k (ε k) (padicTree τ p ε k)
 
-noncomputable def padicE (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
+def padicE (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
   (padicTree τ p ε k).e
-noncomputable def padicQ (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
+def padicQ (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
   p ^ (padicTree τ p ε k).e
-noncomputable def padicA (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℤ :=
+def padicA (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℤ :=
   (padicTree τ p ε k).a
-noncomputable def padicAlpha (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℤ_[p] :=
-  (padicTree τ p ε k).α
-noncomputable def padicF (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : Polynomial ℤ :=
+def padicF (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : Polynomial ℤ :=
   (padicTree τ p ε k).F
-noncomputable def padicH (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
+def padicH (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℕ :=
   (padicTree τ p ε k).H
+
+/-- The `k`-th p-adic algebraic approximant `α_k^{(p)}(ε) = a_k + p^{e_k} η_{d_k}^{(p)} ∈ ℤ_p`. -/
+noncomputable def padicAlpha (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) : ℤ_[p] :=
+  (padicA τ p ε k : ℤ_[p]) + (p : ℤ_[p]) ^ padicE τ p ε k * padicEta p (padicDeg τ p k)
+
+lemma padicF_eq_padicTranslatePoly (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (ε : ℕ → Bool) (k : ℕ) :
+    padicF τ p ε k = padicTranslatePoly (padicDeg τ p k) (padicU p (padicDeg τ p k))
+      (padicQ τ p ε k) (padicA τ p ε k) := by
+  cases k with
+  | zero =>
+    exact padicTranslatePolyComp_eq 2 (padicU p 2) (p ^ padicE1 p) 0
+  | succ m =>
+    exact padicTranslatePolyComp_eq (padicDeg τ p (m + 1)) (padicU p (padicDeg τ p (m + 1)))
+      (padicQ τ p ε (m + 1)) (padicA τ p ε (m + 1))
+
+lemma padicH_eq_polyHeight_padicTranslatePoly (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime]
+    (ε : ℕ → Bool) (k : ℕ) :
+    padicH τ p ε k = polyHeight (padicTranslatePoly (padicDeg τ p k) (padicU p (padicDeg τ p k))
+      (padicQ τ p ε k) (padicA τ p ε k)) := by
+  rw [← padicF_eq_padicTranslatePoly]
+  cases k <;> rfl
 
 lemma padicTree_congr (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] {ε ε' : ℕ → Bool} {k : ℕ}
     (h : ∀ j < k, ε j = ε' j) : padicTree τ p ε k = padicTree τ p ε' k := by
@@ -782,11 +974,16 @@ theorem lemma_6_1_i (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
     have hq_pos : (0 : ℤ) < (p ^ padicE1 p : ℤ) := by exact_mod_cast pow_pos hp.pos (padicE1 p)
     have h24 := lemma_2_4 p (d := 2) (k := padicK p 2) (v := padicV p 2) (e := padicE1 p) (a := 0)
       le_rfl (padicValNat_add_two_le_padicV p le_rfl) (padicK_spec p 2).2.2 he1 le_rfl hq_pos
+    have hF0 : padicF τ p ε 0 = padicTranslatePoly 2 (padicU p 2) (p ^ padicE1 p) 0 :=
+      padicF_eq_padicTranslatePoly τ p ε 0
+    have hH0 : padicH τ p ε 0 = polyHeight (padicTranslatePoly 2 (padicU p 2) (p ^ padicE1 p) 0) :=
+      padicH_eq_polyHeight_padicTranslatePoly τ p ε 0
+    rw [hF0, hH0]
     refine ⟨he1, le_rfl, hq_pos, h24.2.1, ?_, le_rfl, le_rfl, le_rfl, h24.2.2.2.2.2.1,
       h24.2.2.2.2.2.2, le_rfl⟩
     have hα_coe : ((padicAlpha τ p ε 0 : ℤ_[p]) : ℚ_[p]) =
         ((0 : ℤ) : ℚ_[p]) + (p : ℚ_[p]) ^ padicE1 p * ((padicBinomRoot p 2 (padicK p 2) (padicV p 2) : ℤ_[p]) : ℚ_[p]) := by
-      simp [padicAlpha, padicTree, padicTreeInit, padicEta]
+      simp [padicAlpha, padicA, padicE, padicDeg, padicTree, padicTreeInit, padicEpoch, padicEpochInit, padicEta]
     rw [hα_coe]
     exact h24.2.2.2.2.1
   | succ k ih =>
@@ -823,12 +1020,13 @@ theorem lemma_6_1_i (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
       change 2 * padicU p (padicDeg τ p (k + 1)) * (2 * padicQ τ p ε (k + 1)) ^ padicDeg τ p (k + 1) ≤
         2 * padicU p (padicDeg τ p (k + 1)) * (2 * padicQHigh τ p (k + 1)) ^ padicDeg τ p (k + 1)
       exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_le_mul_left 2 hqH) _)
+    rw [padicF_eq_padicTranslatePoly, padicH_eq_polyHeight_padicTranslatePoly]
     refine ⟨he1, ha0, ha1, h24.2.1, ?_, hqL, hqH, hHL', h24.2.2.2.2.2.1, h24.2.2.2.2.2.2, hHH'⟩
     have hα_coe : ((padicAlpha τ p ε (k + 1) : ℤ_[p]) : ℚ_[p]) =
         (padicA τ p ε (k + 1) : ℚ_[p]) + (p : ℚ_[p]) ^ padicE τ p ε (k + 1) *
           ((padicBinomRoot p (padicDeg τ p (k + 1)) (padicK p (padicDeg τ p (k + 1)))
             (padicV p (padicDeg τ p (k + 1))) : ℤ_[p]) : ℚ_[p]) := by
-      simp [padicAlpha, padicA, padicE, padicTree, padicTreeStep, padicEta]
+      simp [padicAlpha, padicEta]
     rw [hα_coe]
     exact h24.2.2.2.2.1
 
@@ -1241,8 +1439,9 @@ theorem padicPhi_continuous (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤
   refine Filter.mem_of_superset (hU_open.mem_nhds hεU) ?_
   intro ε' hε'
   have hagree : ∀ j < K, ε' j = ε j := fun j hj => hε' j (Finset.mem_coe.mpr (Finset.mem_range.mpr hj))
-  have hα_eq : padicAlpha τ p ε' K = padicAlpha τ p ε K :=
-    congrArg PadicTreeNode.α (padicTree_congr τ p hagree)
+  have htree_eq : padicTree τ p ε' K = padicTree τ p ε K := padicTree_congr τ p hagree
+  have hα_eq : padicAlpha τ p ε' K = padicAlpha τ p ε K := by
+    simp only [padicAlpha, padicA, padicE, htree_eq]
   change dist (padicPhi τ hτ p ε') (padicPhi τ hτ p ε) < δ
   rw [dist_eq_norm, PadicInt.norm_def, PadicInt.coe_sub]
   have hsplit : ((padicPhi τ hτ p ε' : ℤ_[p]) : ℚ_[p]) - ((padicPhi τ hτ p ε : ℤ_[p]) : ℚ_[p]) =
@@ -1460,11 +1659,7 @@ theorem lemma_6_3_i (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
     rw [Polynomial.aeval_comp]
     congr 1
     simp only [L, map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, eq_intCast]
-    cases k with
-    | zero =>
-      simp [padicAlpha, padicA, padicQ, padicDeg, padicTree, padicTreeInit, padicEpoch, padicEpochInit]
-    | succ m =>
-      simp [padicAlpha, padicA, padicQ, padicTree, padicTreeStep]
+    simp [padicAlpha, padicQ, padicE]
   rw [← hQ_eval]
   have hmeas := padicEta_measure p (by omega : 2 ≤ padicDeg τ p k) hn hdk Q hQ0 hQdeg
   have hQH : (polyHeight Q : ℝ) ≤ (2 : ℝ) ^ (n + 1) * (polyHeight P : ℝ) * (padicQ τ p ε k : ℝ) ^ n := by
@@ -1817,7 +2012,7 @@ lemma padicExpE_pos (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (
   nlinarith
 
 /-- Constant `M_*^{(p)}(n)` from Proposition 6.4. -/
-noncomputable def padicMStar (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) : ℕ :=
+def padicMStar (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) : ℕ :=
   max (p ^ 4) ((Finset.Icc 2 n).sup fun d => p ^ 4 * (2 * padicU p d * 2 ^ d) ^ (τ d))
 
 lemma padicMStar_ge_p4 (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) :
@@ -1828,7 +2023,7 @@ lemma padicMStar_pos (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) :
   le_trans (Nat.one_le_pow 4 p (Fact.out : p.Prime).pos) (padicMStar_ge_p4 τ p n)
 
 /-- Constant `K_1^{(p)}(n) := (p^4)^{E(n)} * (M_*^{(p)}(n))^{n E(n)}` from Proposition 6.4. -/
-noncomputable def padicK1 (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) : ℕ :=
+def padicK1 (τ : ℕ → ℕ) (p : ℕ) [Fact p.Prime] (n : ℕ) : ℕ :=
   (p ^ 4) ^ (padicExpE τ n) * (padicMStar τ p n) ^ (n * padicExpE τ n)
 
 lemma padicK1_pos (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
