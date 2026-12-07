@@ -160,10 +160,55 @@ lemma c2Arch_lt_one (n d : ℕ) : c2Arch n d < 1 := by
   have h1pos : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) (by have := archM_ge_two d; omega)
   nlinarith
 
-/-- Epoch gating threshold `T(D)` from (4.4). -/
-noncomputable def archT (τ : ℕ → ℕ) (D : ℕ) : ℕ :=
-  max 2 ((Finset.Ico 1 D).sup fun n =>
-    Nat.ceil ((2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))))
+/-- Explicit computable natural-number upper bound on `(c2Arch n d)⁻¹`. -/
+def c2ArchInvNat (n d : ℕ) : ℕ :=
+  2 * n.factorial * (2 ^ n * n.factorial * archM d) ^ (n + 1) * 2 ^ ((n + 1) * (2 * n + 1))
+
+lemma c2ArchInvNat_pos (n d : ℕ) : 1 ≤ c2ArchInvNat n d := by
+  unfold c2ArchInvNat
+  have hf : 0 < n.factorial := Nat.factorial_pos n
+  have hm : 0 < archM d := by have := archM_ge_two d; omega
+  have h1 : 0 < 2 ^ n := Nat.two_pow_pos n
+  have h2 : 0 < 2 ^ n * n.factorial * archM d := Nat.mul_pos (Nat.mul_pos h1 hf) hm
+  have h3 : 0 < (2 ^ n * n.factorial * archM d) ^ (n + 1) := Nat.pow_pos h2
+  have h4 : 0 < 2 ^ ((n + 1) * (2 * n + 1)) := Nat.two_pow_pos _
+  exact Nat.mul_pos (Nat.mul_pos (by omega) h3) h4
+
+lemma c2Arch_inv_le_c2ArchInvNat (n d : ℕ) :
+    (c2Arch n d)⁻¹ ≤ (c2ArchInvNat n d : ℝ) := by
+  unfold c2Arch c1Arch c2ArchInvNat
+  rw [mul_inv, inv_inv, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 4), inv_inv]
+  have hf : (1 : ℝ) ≤ (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
+  have hm : (2 : ℝ) ≤ (archM d : ℝ) := by exact_mod_cast archM_ge_two d
+  have h2n : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
+  have hbase : (1 : ℝ) ≤ (2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ) := by
+    have h12 : (1 : ℝ) ≤ (2 : ℝ) ^ n * (n.factorial : ℝ) := by nlinarith
+    nlinarith
+  have hpow1 :
+      ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) ^ ((n : ℝ) + 1 / 2) ≤
+        ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) ^ (n + 1) := by
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) (n + 1)]
+    apply Real.rpow_le_rpow_of_exponent_le hbase
+    push_cast
+    linarith
+  have hpow4 :
+      (4 : ℝ) ^ (((n : ℝ) + 1) * ((n : ℝ) + 1 / 2)) =
+        (2 : ℝ) ^ ((n + 1) * (2 * n + 1)) := by
+    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [← Real.rpow_natCast]
+    congr 1
+    push_cast
+    ring
+  rw [hpow4]
+  push_cast
+  have hfac_nonneg : (0 : ℝ) ≤ 2 * (n.factorial : ℝ) := by positivity
+  have h2pow_nonneg : (0 : ℝ) ≤ (2 : ℝ) ^ ((n + 1) * (2 * n + 1)) := by positivity
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow1 hfac_nonneg) h2pow_nonneg
+
+/-- Epoch gating threshold `T(D)` from (4.4), computed via explicit integer upper bounds. -/
+def archT (τ : ℕ → ℕ) (D : ℕ) : ℕ :=
+  let exp := (2 * (D + 2) + τ 2 - 1) / τ 2
+  max 2 ((Finset.Ico 1 D).sup fun n => (2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D) ^ exp)
 
 lemma two_le_archT (τ : ℕ → ℕ) (D : ℕ) : 2 ≤ archT τ D := le_max_left _ _
 
@@ -180,14 +225,40 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
   have hn32_pos : (0 : ℝ) < 2 * ((n : ℝ) + 3 / 2) := by positivity
   set X : ℝ := 2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D
   have hX_pos : 0 < X := by positivity
+  set exp : ℕ := (2 * (D + 2) + τ 2 - 1) / τ 2
+  set Y : ℕ := 2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D
+  have hY_ge1 : 1 ≤ Y := by
+    have hD2 : 0 < 2 * D ^ 2 := by nlinarith
+    have h2D : 0 < 2 ^ D := Nat.two_pow_pos D
+    have hc : 0 < c2ArchInvNat n D := c2ArchInvNat_pos n D
+    exact Nat.mul_pos (Nat.mul_pos hD2 h2D) hc
+  have hY1 : (1 : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hY_ge1
+  have hX_le_Y : X ≤ (Y : ℝ) := by
+    dsimp only [X, Y]
+    rw [div_eq_mul_inv]
+    push_cast
+    exact mul_le_mul_of_nonneg_left (c2Arch_inv_le_c2ArchInvNat n D) (by positivity)
+  have hexp_ge : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) ≤ (exp : ℝ) := by
+    rw [div_le_iff₀ hτ2_pos]
+    have hnat : 2 * (D + 2) ≤ exp * τ 2 := by
+      have hdiv := Nat.div_add_mod (2 * (D + 2) + τ 2 - 1) (τ 2)
+      have hmod := Nat.mod_lt (2 * (D + 2) + τ 2 - 1) (by omega : 0 < τ 2)
+      have hcomm : exp * τ 2 = τ 2 * exp := Nat.mul_comm _ _
+      dsimp only [exp] at hcomm ⊢
+      omega
+    exact_mod_cast hnat
   have hmem : n ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨hn1, hnD⟩
-  have hceil_le : Nat.ceil (X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))) ≤ archT τ D := by
+  have hpow_le_T : Y ^ exp ≤ archT τ D := by
     unfold archT
-    exact le_trans (Finset.le_sup (f := fun n =>
-      Nat.ceil ((2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)))) hmem)
+    exact le_trans (Finset.le_sup (f := fun n => (2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D) ^ exp) hmem)
       (le_max_right _ _)
-  have hT_ge : X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (archT τ D : ℝ) :=
-    le_trans (Nat.le_ceil _) (by exact_mod_cast hceil_le)
+  have hT_ge : X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (archT τ D : ℝ) := by
+    calc X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))
+        ≤ (Y : ℝ) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) :=
+          Real.rpow_le_rpow hX_pos.le hX_le_Y (by positivity)
+      _ ≤ (Y : ℝ) ^ (exp : ℝ) := Real.rpow_le_rpow_of_exponent_le hY1 hexp_ge
+      _ = ((Y ^ exp : ℕ) : ℝ) := by rw [Real.rpow_natCast]; push_cast; rfl
+      _ ≤ (archT τ D : ℝ) := by exact_mod_cast hpow_le_T
   have h1 : X ≤ (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) := by
     have hr := Real.rpow_le_rpow (Real.rpow_nonneg hX_pos.le _) hT_ge (div_pos hτ2_pos hD2_pos).le
     rw [← Real.rpow_mul hX_pos.le] at hr
@@ -224,34 +295,30 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
     exact lt_of_lt_of_le hlt (le_trans hpart1 hpart2)
   exact ⟨hpart1, hpart2, hpart3⟩
 
-private lemma exists_archE1 :
-    ∃ e : ℕ, 2 ≤ e ∧ 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ e) ^ 2 : ℕ) : ℝ) ^ 4 := by
-  have hc2 : 0 < c2Arch 1 2 := c2Arch_pos 1 2
-  rcases exists_nat_gt (4 / c2Arch 1 2) with ⟨N, hN⟩
-  refine ⟨max 2 N, le_max_left _ _, ?_⟩
-  have h1 : (N : ℝ) ≤ (2 ^ (max 2 N) : ℕ) := by
-    have : N ≤ 2 ^ max 2 N := le_trans (le_max_right 2 N) (Nat.lt_two_pow_self.le)
-    exact_mod_cast this
-  have h2 : (2 ^ (max 2 N) : ℕ) ≤ archM 2 * (2 ^ max 2 N) ^ 2 := by
-    have hq1 : 1 ≤ 2 ^ max 2 N := Nat.one_le_pow _ _ (by norm_num)
+/-- Starting dyadic exponent `e_1 ≥ 2` from Section 4.1. -/
+def archE1 : ℕ := max 2 (Nat.clog 2 (4 * c2ArchInvNat 1 2))
+
+lemma archE1_ge_two : 2 ≤ archE1 := le_max_left _ _
+
+lemma archE1_spec : 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 := by
+  have hc2 : (c2Arch 1 2)⁻¹ ≤ (c2ArchInvNat 1 2 : ℝ) := c2Arch_inv_le_c2ArchInvNat 1 2
+  have h0 : 4 / c2Arch 1 2 ≤ ((4 * c2ArchInvNat 1 2 : ℕ) : ℝ) := by
+    rw [div_eq_mul_inv]
+    push_cast
+    linarith
+  have h1 : 4 * c2ArchInvNat 1 2 ≤ 2 ^ archE1 :=
+    le_trans (Nat.le_pow_clog (by norm_num) _) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
+  have h2 : 2 ^ archE1 ≤ archM 2 * (2 ^ archE1) ^ 2 := by
+    have hq1 : 1 ≤ 2 ^ archE1 := Nat.one_le_pow _ _ (by norm_num)
     have hm2 : 2 ≤ archM 2 := archM_ge_two 2
     nlinarith
-  have h3 : (archM 2 * (2 ^ max 2 N) ^ 2 : ℕ) ≤ (archM 2 * (2 ^ max 2 N) ^ 2 : ℕ) ^ 4 :=
+  have h3 : archM 2 * (2 ^ archE1) ^ 2 ≤ (archM 2 * (2 ^ archE1) ^ 2) ^ 4 :=
     Nat.le_self_pow (by norm_num) _
-  have h4 : (N : ℝ) ≤ ((archM 2 * (2 ^ max 2 N) ^ 2 : ℕ) : ℝ) ^ 4 := by
-    have hle : (2 ^ max 2 N : ℕ) ≤ (archM 2 * (2 ^ max 2 N) ^ 2) ^ 4 := le_trans h2 h3
-    have hle_r : ((2 ^ max 2 N : ℕ) : ℝ) ≤ ((archM 2 * (2 ^ max 2 N) ^ 2 : ℕ) : ℝ) ^ 4 := by
-      exact_mod_cast hle
-    linarith
+  have h4 : ((4 * c2ArchInvNat 1 2 : ℕ) : ℝ) ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 := by
+    exact_mod_cast le_trans h1 (le_trans h2 h3)
   linarith
 
-/-- Starting dyadic exponent `e_1 ≥ 2` from Section 4.1. -/
-noncomputable def archE1 : ℕ := Nat.find exists_archE1
-
-lemma archE1_ge_two : 2 ≤ archE1 := (Nat.find_spec exists_archE1).1
-
-lemma archE1_spec : 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 :=
-  (Nat.find_spec exists_archE1).2
+attribute [irreducible] archE1
 
 /-- State of the uniform epoch-gated height envelope at step `k` (0-indexed; `k = 0` is stage 1). -/
 structure ArchEnvState where
@@ -263,7 +330,7 @@ structure ArchEnvState where
   hHigh : ℕ
 
 /-- Initial uniform height envelope state at `k = 0` (paper stage 1). -/
-noncomputable def archEnvInit : ArchEnvState where
+def archEnvInit : ArchEnvState where
   epoch := 2
   deg := 2
   qLow := 2 ^ archE1
@@ -272,7 +339,7 @@ noncomputable def archEnvInit : ArchEnvState where
   hHigh := 2 * archM 2 * (4 * 2 ^ archE1) ^ 2
 
 /-- One step of the epoch-gated uniform height envelope (4.6)–(4.7). -/
-noncomputable def archEnvStep (τ : ℕ → ℕ) (s : ArchEnvState) : ArchEnvState :=
+def archEnvStep (τ : ℕ → ℕ) (s : ArchEnvState) : ArchEnvState :=
   let nextEpoch :=
     if s.deg < s.epoch then s.epoch
     else if archT τ (s.epoch + 1) ≤ s.hLow then s.epoch + 1
@@ -289,7 +356,7 @@ noncomputable def archEnvStep (τ : ℕ → ℕ) (s : ArchEnvState) : ArchEnvSta
     hHigh := 2 * archM nextDeg * (4 * nextQHigh) ^ nextDeg }
 
 /-- Uniform epoch-gated height envelope at 0-indexed step `k`. -/
-noncomputable def archEnv (τ : ℕ → ℕ) : ℕ → ArchEnvState
+def archEnv (τ : ℕ → ℕ) : ℕ → ArchEnvState
   | 0 => archEnvInit
   | k + 1 => archEnvStep τ (archEnv τ k)
 
@@ -522,7 +589,7 @@ lemma lemma_4_2_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) {d 
     exact ⟨k, le_trans (le_max_left K k₀) (by omega), hdeg⟩
 
 /-- Least index `K_0(n)` with `(archEnv τ k).deg = n + 1`. -/
-noncomputable def archK0 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (n : ℕ) : ℕ :=
+def archK0 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (n : ℕ) : ℕ :=
   if hn : 1 ≤ n then Nat.find (lemma_4_2_i hτ (show 2 ≤ n + 1 by omega) 0) else 0
 
 lemma archK0_deg {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) {n : ℕ} (hn : 1 ≤ n) :
@@ -624,45 +691,222 @@ lemma clog2_bounds {N : ℕ} (hN : 2 ≤ N) :
     omega
   exact ⟨hpos, hge, hlt2⟩
 
-/-- Recursive construction of the archimedean dyadic tree `(e_k, p_k, F_k, H_k, α_k)` (4.8)–(4.10). -/
-noncomputable def archTreeNode (τ : ℕ → ℕ) (ε : ℕ → Bool) : ℕ → ArchTreeNode
+/-- Rational bisection helper for approximating `archEta d = (1 + 1 / archM d)^(1 / d)` on `[lo, hi]`. -/
+def approxEtaAux (d : ℕ) : ℕ → ℚ → ℚ → ℚ
+  | 0, lo, _ => lo
+  | n + 1, lo, hi =>
+    let mid := (lo + hi) / 2
+    if (archM d : ℚ) * mid ^ d ≤ (archM d : ℚ) + 1 then
+      approxEtaAux d n mid hi
+    else
+      approxEtaAux d n lo mid
+
+/-- Computable dyadic rational lower approximation to `archEta d` within `2^(-prec)`. -/
+def approxEta (d prec : ℕ) : ℚ :=
+  approxEtaAux d prec 1 2
+
+lemma archEta_pow {d : ℕ} (hd : 2 ≤ d) :
+    (archM d : ℝ) * (archEta d) ^ d = (archM d : ℝ) + 1 := by
+  unfold archEta realBinomRoot
+  have hm : (0 : ℝ) < (archM d : ℝ) := by exact_mod_cast (show 0 < archM d by have := archM_ge_two d; omega)
+  have hbase : (0 : ℝ) ≤ 1 + 1 / (archM d : ℝ) := by positivity
+  rw [← Real.rpow_natCast, ← Real.rpow_mul hbase]
+  have hdne : (d : ℝ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
+  rw [one_div_mul_cancel hdne, Real.rpow_one]
+  field_simp
+
+lemma approxEtaAux_bounds {d : ℕ} (hd : 2 ≤ d) :
+    ∀ (n : ℕ) (lo hi : ℚ), 0 ≤ lo → (lo : ℝ) ≤ archEta d → archEta d < (hi : ℝ) →
+      (approxEtaAux d n lo hi : ℝ) ≤ archEta d ∧
+      archEta d < (approxEtaAux d n lo hi : ℝ) + ((hi : ℝ) - (lo : ℝ)) * (2 : ℝ)⁻¹ ^ n := by
+  intro n
+  induction n with
+  | zero =>
+    intro lo hi _ hlo hhi
+    simp only [approxEtaAux, pow_zero, mul_one]
+    exact ⟨hlo, by linarith⟩
+  | succ n ih =>
+    intro lo hi hlo0 hlo hhi
+    simp only [approxEtaAux]
+    set mid : ℚ := (lo + hi) / 2
+    have hlo_lt_hi : (lo : ℝ) < (hi : ℝ) := lt_of_le_of_lt hlo hhi
+    have hmid_nonneg : (0 : ℚ) ≤ mid := by
+      have hlo_lt_hi_q : lo < hi := by exact_mod_cast hlo_lt_hi
+      dsimp only [mid]; linarith
+    have hmid_cast : (mid : ℝ) = ((lo : ℝ) + (hi : ℝ)) / 2 := by
+      dsimp only [mid]; push_cast; ring
+    have hη_pos : 0 < archEta d := lt_trans zero_lt_one (one_lt_archEta hd)
+    have hη_pow := archEta_pow hd
+    have hm_pos : (0 : ℝ) < (archM d : ℝ) := by
+      exact_mod_cast (show 0 < archM d by have := archM_ge_two d; omega)
+    have hd_pos : 0 < d := by omega
+    split_ifs with hcond
+    · have hcond_r : (archM d : ℝ) * (mid : ℝ) ^ d ≤ (archM d : ℝ) + 1 := by exact_mod_cast hcond
+      have hpow_le : (mid : ℝ) ^ d ≤ (archEta d) ^ d := by nlinarith
+      have hmid_le : (mid : ℝ) ≤ archEta d := by
+        by_contra hgt
+        push Not at hgt
+        have : (archEta d) ^ d < (mid : ℝ) ^ d := pow_lt_pow_left₀ hgt hη_pos.le hd_pos.ne'
+        linarith
+      rcases ih mid hi hmid_nonneg hmid_le hhi with ⟨h1, h2⟩
+      refine ⟨h1, ?_⟩
+      have hwidth : ((hi : ℝ) - (mid : ℝ)) * (2 : ℝ)⁻¹ ^ n =
+          ((hi : ℝ) - (lo : ℝ)) * (2 : ℝ)⁻¹ ^ (n + 1) := by
+        rw [hmid_cast, pow_succ]; ring
+      linarith
+    · push Not at hcond
+      have hcond_r : (archM d : ℝ) + 1 < (archM d : ℝ) * (mid : ℝ) ^ d := by exact_mod_cast hcond
+      have hpow_lt : (archEta d) ^ d < (mid : ℝ) ^ d := by nlinarith
+      have hη_lt_mid : archEta d < (mid : ℝ) := by
+        by_contra hle
+        push Not at hle
+        have hmid_nonneg_r : (0 : ℝ) ≤ (mid : ℝ) := by exact_mod_cast hmid_nonneg
+        have : (mid : ℝ) ^ d ≤ (archEta d) ^ d := pow_le_pow_left₀ hmid_nonneg_r hle d
+        linarith
+      rcases ih lo mid hlo0 hlo hη_lt_mid with ⟨h1, h2⟩
+      refine ⟨h1, ?_⟩
+      have hwidth : ((mid : ℝ) - (lo : ℝ)) * (2 : ℝ)⁻¹ ^ n =
+          ((hi : ℝ) - (lo : ℝ)) * (2 : ℝ)⁻¹ ^ (n + 1) := by
+        rw [hmid_cast, pow_succ]; ring
+      linarith
+
+lemma approxEta_bounds {d : ℕ} (hd : 2 ≤ d) (prec : ℕ) :
+    (approxEta d prec : ℝ) ≤ archEta d ∧
+    archEta d < (approxEta d prec : ℝ) + (2 : ℝ)⁻¹ ^ prec := by
+  have h1 : (1 : ℝ) ≤ archEta d := (one_lt_archEta hd).le
+  have h2 : archEta d < (2 : ℝ) := lt_trans (archEta_lt_three_halves hd) (by norm_num)
+  have hb := approxEtaAux_bounds hd prec 1 2 (by norm_num) (by simpa using h1) (by simpa using h2)
+  rcases hb with ⟨hb1, hb2⟩
+  refine ⟨hb1, ?_⟩
+  have hsub : ((2 : ℚ) : ℝ) - ((1 : ℚ) : ℝ) = 1 := by norm_num
+  rw [hsub, one_mul] at hb2
+  exact hb2
+
+/-- Explicit `j`-th coefficient of `archTranslatePoly d m q p_int`. -/
+def archTranslateCoeff (d m q : ℕ) (p_int : ℤ) (j : ℕ) : ℤ :=
+  if j ≤ d then
+    (m : ℤ) * (d.choose j : ℤ) * (q : ℤ) ^ j * (-p_int) ^ (d - j) - if j = 0 then (m : ℤ) + 1 else 0
+  else 0
+
+/-- Computable construction of `archTranslatePoly d m q p_int : Polynomial ℤ`. -/
+def archTranslatePolyComp (d m q : ℕ) (p_int : ℤ) : Polynomial ℤ :=
+  Polynomial.ofFinsupp <| ⟨Finsupp.mk
+    ((Finset.range (d + 1)).filter (fun j => archTranslateCoeff d m q p_int j ≠ 0))
+    (archTranslateCoeff d m q p_int)
+    (by
+      intro j
+      simp only [Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
+      intro hne
+      by_contra h
+      simp [archTranslateCoeff, show ¬ j ≤ d by omega] at hne)⟩
+
+lemma archTranslatePolyComp_eq (d m q : ℕ) (p_int : ℤ) :
+    archTranslatePolyComp d m q p_int = archTranslatePoly d m q p_int := by
+  ext j
+  change archTranslateCoeff d m q p_int j = (archTranslatePoly d m q p_int).coeff j
+  unfold archTranslatePoly archTranslateCoeff
+  rw [Polynomial.coeff_sub, Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_C]
+  have hsub : ((q : ℤ) • Polynomial.X - Polynomial.C p_int : Polynomial ℤ) =
+      (q : ℤ) • Polynomial.X + Polynomial.C (-p_int) := by
+    rw [sub_eq_add_neg, map_neg]
+  rw [hsub, add_pow, Polynomial.finset_sum_coeff]
+  have hterm : ∀ i ∈ Finset.range (d + 1),
+      (((q : ℤ) • Polynomial.X) ^ i * (Polynomial.C (-p_int)) ^ (d - i) * (d.choose i : Polynomial ℤ)).coeff j =
+        if j = i then (d.choose i : ℤ) * (q : ℤ) ^ i * (-p_int) ^ (d - i) else 0 := by
+    intro i _
+    have hqX : ((q : ℤ) • Polynomial.X : Polynomial ℤ) ^ i =
+        Polynomial.C ((q : ℤ) ^ i) * Polynomial.X ^ i := by
+      rw [Polynomial.smul_eq_C_mul, mul_pow, ← map_pow]
+    have hCp : (Polynomial.C (-p_int) : Polynomial ℤ) ^ (d - i) = Polynomial.C ((-p_int) ^ (d - i)) := by
+      rw [← map_pow]
+    have hch : (d.choose i : Polynomial ℤ) = Polynomial.C (d.choose i : ℤ) := by
+      simp
+    rw [hqX, hCp, hch]
+    have hrearr : Polynomial.C ((q : ℤ) ^ i) * Polynomial.X ^ i *
+        Polynomial.C ((-p_int) ^ (d - i)) * Polynomial.C (d.choose i : ℤ) =
+        Polynomial.C ((d.choose i : ℤ) * (q : ℤ) ^ i * (-p_int) ^ (d - i)) * Polynomial.X ^ i := by
+      rw [map_mul, map_mul]; ring
+    rw [hrearr, Polynomial.coeff_C_mul_X_pow]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq]
+  simp only [Finset.mem_range]
+  by_cases hj : j ≤ d
+  · have hjlt : j < d + 1 := by omega
+    simp only [hj, hjlt, ↓reduceIte]
+    ring
+  · have hjlt : ¬ j < d + 1 := by omega
+    have hj0 : j ≠ 0 := by omega
+    simp only [hj, hjlt, hj0, ↓reduceIte, mul_zero, sub_zero]
+
+/-- Computable discrete data of a node in the archimedean dyadic tree at 0-indexed step `k`. -/
+structure ArchTreeData where
+  exp : ℕ
+  pInt : ℤ
+  poly : Polynomial ℤ
+  height : ℕ
+
+/-- Computable recursive construction of `(e_k, p_k, F_k, H_k)` in the archimedean dyadic tree. -/
+def archTreeData (τ : ℕ → ℕ) (ε : ℕ → Bool) : ℕ → ArchTreeData
   | 0 =>
     let p0 : ℤ := 5 * (2 ^ (archE1 - 2) : ℤ)
-    let F0 := archTranslatePoly 2 (archM 2) (2 ^ archE1) p0
+    let F0 := archTranslatePolyComp 2 (archM 2) (2 ^ archE1) p0
     { exp := archE1
       pInt := p0
       poly := F0
-      height := polyHeight F0
-      val := ((p0 : ℝ) + archEta 2) / (2 ^ archE1 : ℝ) }
+      height := polyHeight F0 }
   | k + 1 =>
-    let prev := archTreeNode τ ε k
+    let prev := archTreeData τ ε k
     let dPrev := (archEnv τ k).deg
     let dCur := (archEnv τ (k + 1)).deg
     let eCur := Nat.clog 2 (32 * prev.height ^ (τ dPrev))
-    let bit : ℝ := if ε k then 1 else 0
-    let target : ℝ := prev.val + ((1 + 2 * bit) / 8) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ))
-    let pCur : ℤ := ⌊(2 ^ eCur : ℝ) * target - archEta dCur⌋ + 1
-    let FCur := archTranslatePoly dCur (archM dCur) (2 ^ eCur) pCur
+    let prec := eCur + 2
+    let etaPrevHi : ℚ := approxEta dPrev prec + (2 : ℚ)⁻¹ ^ prec
+    let prevValHi : ℚ := ((prev.pInt : ℚ) + etaPrevHi) / (2 ^ prev.exp : ℚ)
+    let bitQ : ℚ := if ε k then 1 else 0
+    let targetHi : ℚ := prevValHi + ((1 + 2 * bitQ) / 8) * ((prev.height : ℚ) ^ (τ dPrev))⁻¹
+    let etaCurLo : ℚ := approxEta dCur prec
+    let pCur : ℤ := ⌊(2 ^ eCur : ℚ) * targetHi - etaCurLo⌋ + 1
+    let FCur := archTranslatePolyComp dCur (archM dCur) (2 ^ eCur) pCur
     { exp := eCur
       pInt := pCur
       poly := FCur
-      height := polyHeight FCur
-      val := ((pCur : ℝ) + archEta dCur) / (2 ^ eCur : ℝ) }
+      height := polyHeight FCur }
+
+lemma archTreeData_congr_prefix (τ : ℕ → ℕ) {ε ε' : ℕ → Bool} {k : ℕ}
+    (h : ∀ i < k, ε i = ε' i) :
+    archTreeData τ ε k = archTreeData τ ε' k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have hprev := ih fun i hi => h i (Nat.lt_succ_of_lt hi)
+    have hbit : ε k = ε' k := h k (Nat.lt_succ_self k)
+    simp only [archTreeData, hprev, hbit]
+
+/-- Recursive construction of the archimedean dyadic tree `(e_k, p_k, F_k, H_k, α_k)` (4.8)–(4.10). -/
+noncomputable def archTreeNode (τ : ℕ → ℕ) (ε : ℕ → Bool) (k : ℕ) : ArchTreeNode :=
+  let data := archTreeData τ ε k
+  { exp := data.exp
+    pInt := data.pInt
+    poly := data.poly
+    height := data.height
+    val := ((data.pInt : ℝ) + archEta (archEnv τ k).deg) / (2 ^ data.exp : ℝ) }
 
 /-- Prefix agreement: `archTreeNode τ ε k` depends only on `ε 0, ..., ε (k - 1)`. -/
 lemma archTreeNode_height_eq (τ : ℕ → ℕ) (ε : ℕ → Bool) (k : ℕ) :
     (archTreeNode τ ε k).height = polyHeight (archTreeNode τ ε k).poly := by
   cases k <;> rfl
 
+lemma archTreeNode_poly_eq (τ : ℕ → ℕ) (ε : ℕ → Bool) (k : ℕ) :
+    (archTreeNode τ ε k).poly =
+      archTranslatePoly (archEnv τ k).deg (archM (archEnv τ k).deg)
+        (2 ^ (archTreeNode τ ε k).exp) (archTreeNode τ ε k).pInt := by
+  cases k with
+  | zero => exact archTranslatePolyComp_eq 2 (archM 2) (2 ^ archE1) _
+  | succ k => exact archTranslatePolyComp_eq _ _ _ _
+
 lemma archTreeNode_congr_prefix (τ : ℕ → ℕ) {ε ε' : ℕ → Bool} {k : ℕ}
     (h : ∀ i < k, ε i = ε' i) :
     archTreeNode τ ε k = archTreeNode τ ε' k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have hprev := ih fun i hi => h i (Nat.lt_succ_of_lt hi)
-    have hbit : ε k = ε' k := h k (Nat.lt_succ_self k)
-    simp only [archTreeNode, hprev, hbit]
+  simp only [archTreeNode, archTreeData_congr_prefix τ h]
 
 /-- Joint inductive invariant for Lemma 4.1(i)–(ii). -/
 structure ArchTreeInv (τ : ℕ → ℕ) (ε : ℕ → Bool) (k : ℕ) : Prop where
@@ -670,7 +914,7 @@ structure ArchTreeInv (τ : ℕ → ℕ) (ε : ℕ → Bool) (k : ℕ) : Prop wh
   val_le_series :
     (archTreeNode τ ε k).val ≤
       (archTreeNode τ ε 0).val +
-        (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+        (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
           (1 - (1 / 100 : ℝ) ^ k)
   val_lt : (archTreeNode τ ε k).val < (7 : ℝ) / 4
   exp_ge_one : 1 ≤ (archTreeNode τ ε k).exp
@@ -707,7 +951,7 @@ lemma archTreeInv_zero {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d
         _ = 4 * 2 ^ (archE1 - 2) := by norm_num
     exact_mod_cast this
   have hval_eq : (archTreeNode τ ε 0).val = 5 / 4 + archEta 2 / (2 ^ archE1 : ℝ) := by
-    simp only [archTreeNode]
+    simp only [archTreeNode, archTreeData, archEnv, archEnvInit]
     rw [hq_eq_r]
     have hpos : (0 : ℝ) < (2 ^ (archE1 - 2) : ℝ) := by positivity
     push_cast
@@ -727,10 +971,10 @@ lemma archTreeInv_zero {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d
         _ < (3 / 2) / 4 := div_lt_div_of_pos_right hη_hi (by norm_num)
     linarith
   have hp_pos : (0 : ℤ) < (archTreeNode τ ε 0).pInt := by
-    simp only [archTreeNode]
+    simp only [archTreeNode, archTreeData]
     positivity
   have hp_lt : (archTreeNode τ ε 0).pInt < 2 * (2 ^ (archTreeNode τ ε 0).exp : ℤ) := by
-    simp only [archTreeNode]
+    simp only [archTreeNode, archTreeData]
     rw [hq_eq]
     have : (0 : ℤ) < (2 ^ (archE1 - 2) : ℤ) := by positivity
     linarith
@@ -738,9 +982,16 @@ lemma archTreeInv_zero {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d
     (p_int := 5 * (2 ^ (archE1 - 2) : ℤ))
     (by norm_num) (archM_mod_four 2) (by omega) hp_pos.le hp_lt.le
   rcases hL23 with ⟨hdeg, _, _, _, _, hmin, hH_lo, hH_hi⟩
+  have hpoly0_eq : (archTreeNode τ ε 0).poly =
+      archTranslatePoly 2 (archM 2) (2 ^ archE1) (5 * (2 ^ (archE1 - 2) : ℤ)) :=
+    archTranslatePolyComp_eq 2 (archM 2) (2 ^ archE1) _
+  have hH0_eq : (archTreeNode τ ε 0).height =
+      polyHeight (archTranslatePoly 2 (archM 2) (2 ^ archE1) (5 * (2 ^ (archE1 - 2) : ℤ))) := by
+    rw [archTreeNode_height_eq, hpoly0_eq]
   have hH_ge16 : 16 ≤ (archTreeNode τ ε 0).height := by
     have h1 := archEnv_hLow_init_ge τ
     simp only [archEnv, archEnvInit] at h1
+    rw [hH0_eq]
     exact le_trans h1 hH_lo
   have hτ2 : 16 ≤ τ 2 := by have := hτ 2 (by norm_num); omega
   have hdecay : ((archTreeNode τ ε 0).height : ℝ) ^ (-(τ 2 : ℤ)) ≤
@@ -754,18 +1005,19 @@ lemma archTreeInv_zero {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d
     { val_gt := hval_gt
       val_le_series := by simp
       val_lt := by linarith
-      exp_ge_one := by simp [archTreeNode]; omega
+      exp_ge_one := by simp [archTreeNode, archTreeData]; omega
       p_pos := hp_pos
       p_lt := hp_lt
-      deg_eq := hdeg
+      deg_eq := by simpa [hpoly0_eq, archEnv, archEnvInit] using hdeg
       minPoly := by
-        simpa [archTreeNode, archEta] using hmin
-      q_ge_low := by simp [archTreeNode, archEnv, archEnvInit]
-      q_le_high := by simp [archTreeNode, archEnv, archEnvInit]
-      h_ge_low := by simp [archTreeNode, archEnv, archEnvInit]
-      h_ge_formula := hH_lo
-      h_le_formula := hH_hi
-      h_le_high := by simpa [archTreeNode, archEnv, archEnvInit] using hH_hi
+        rw [hpoly0_eq]
+        simpa [archTreeNode, archTreeData, archEnv, archEnvInit, archEta] using hmin
+      q_ge_low := by simp [archTreeNode, archTreeData, archEnv, archEnvInit]
+      q_le_high := by simp [archTreeNode, archTreeData, archEnv, archEnvInit]
+      h_ge_low := by simp [archTreeNode, archTreeData, archEnv, archEnvInit]
+      h_ge_formula := by rw [hH0_eq]; simpa [archTreeNode, archTreeData, archEnv, archEnvInit] using hH_lo
+      h_le_formula := by rw [hH0_eq]; simpa [archTreeNode, archTreeData, archEnv, archEnvInit] using hH_hi
+      h_le_high := by rw [hH0_eq]; simpa [archTreeNode, archTreeData, archEnv, archEnvInit] using hH_hi
       decay := by simpa [archEnv, archEnvInit] using hdecay }
 
 /-- Step bound (4.12) of Lemma 4.1(ii) from `ArchTreeInv τ ε k`. -/
@@ -778,7 +1030,7 @@ lemma archTree_step_diff {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ
     32 * prev.height ^ (τ dPrev) ≤ 2 ^ cur.exp ∧
     2 ^ cur.exp < 64 * prev.height ^ (τ dPrev) ∧
     ((1 + 2 * bit) / 8) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) < cur.val - prev.val ∧
-    cur.val - prev.val ≤ ((5 + 8 * bit) / 32) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
+    cur.val - prev.val ≤ ((11 + 16 * bit) / 64) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
   intro bit prev cur dPrev
   have hH_pos : 1 ≤ prev.height := by
     have := archEnv_hLow_pos τ k
@@ -792,32 +1044,100 @@ lemma archTree_step_diff {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ
     change 2 ^ Nat.clog 2 (32 * prev.height ^ (τ dPrev)) < 64 * prev.height ^ (τ dPrev)
     have : 2 * (32 * prev.height ^ (τ dPrev)) = 64 * prev.height ^ (τ dPrev) := by ring
     omega
+  set dCur := (archEnv τ (k + 1)).deg
+  have hdPrev : 2 ≤ dPrev := (archEnv_deg_bounds τ k).1
+  have hdCur : 2 ≤ dCur := (archEnv_deg_bounds τ (k + 1)).1
+  set prec := cur.exp + 2
+  set etaPrevHi : ℚ := approxEta dPrev prec + (2 : ℚ)⁻¹ ^ prec
+  set prevValHi : ℚ := ((prev.pInt : ℚ) + etaPrevHi) / (2 ^ prev.exp : ℚ)
+  set bitQ : ℚ := if ε k then 1 else 0
+  set targetHi : ℚ := prevValHi + ((1 + 2 * bitQ) / 8) * ((prev.height : ℚ) ^ (τ dPrev))⁻¹
+  set etaCurLo : ℚ := approxEta dCur prec
+  set xQ : ℚ := (2 ^ cur.exp : ℚ) * targetHi - etaCurLo
   set target : ℝ := prev.val + ((1 + 2 * bit) / 8) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ))
-  set x : ℝ := (2 ^ cur.exp : ℝ) * target - archEta (archEnv τ (k + 1)).deg
-  have hfloor_lt : x < ((⌊x⌋ + 1 : ℤ) : ℝ) := by
+  have hbit_cast : (bitQ : ℝ) = bit := by
+    dsimp only [bitQ, bit]; split_ifs <;> norm_num
+  rcases approxEta_bounds hdPrev prec with ⟨hηPrev_lo, hηPrev_hi⟩
+  rcases approxEta_bounds hdCur prec with ⟨hηCur_lo, hηCur_hi⟩
+  have hqPrev_ge1 : (1 : ℝ) ≤ (2 ^ prev.exp : ℝ) := by
+    exact_mod_cast Nat.one_le_pow prev.exp 2 (by norm_num)
+  have hqPrev_pos : (0 : ℝ) < (2 ^ prev.exp : ℝ) := by positivity
+  have hprevValHi_gt : prev.val < (prevValHi : ℝ) := by
+    have hval_def : prev.val = ((prev.pInt : ℝ) + archEta dPrev) / (2 ^ prev.exp : ℝ) := rfl
+    rw [hval_def]
+    dsimp only [prevValHi, etaPrevHi]
     push_cast
-    exact Int.lt_floor_add_one x
-  have hfloor_le : ((⌊x⌋ + 1 : ℤ) : ℝ) ≤ x + 1 := by
+    exact div_lt_div_of_pos_right (by linarith) hqPrev_pos
+  have hprevValHi_le : (prevValHi : ℝ) ≤ prev.val + (2 : ℝ)⁻¹ ^ prec := by
+    have hval_def : prev.val = ((prev.pInt : ℝ) + archEta dPrev) / (2 ^ prev.exp : ℝ) := rfl
+    rw [hval_def]
+    dsimp only [prevValHi, etaPrevHi]
     push_cast
-    linarith [Int.floor_le x]
+    have hnum : (prev.pInt : ℝ) + ((approxEta dPrev prec : ℝ) + (2 : ℝ)⁻¹ ^ prec) ≤
+        (prev.pInt : ℝ) + archEta dPrev + (2 : ℝ)⁻¹ ^ prec := by linarith
+    have hdiv : ((prev.pInt : ℝ) + ((approxEta dPrev prec : ℝ) + (2 : ℝ)⁻¹ ^ prec)) / (2 ^ prev.exp : ℝ) ≤
+        ((prev.pInt : ℝ) + archEta dPrev) / (2 ^ prev.exp : ℝ) + (2 : ℝ)⁻¹ ^ prec / (2 ^ prev.exp : ℝ) := by
+      rw [← add_div]
+      exact div_le_div_of_nonneg_right hnum hqPrev_pos.le
+    have herr : (2 : ℝ)⁻¹ ^ prec / (2 ^ prev.exp : ℝ) ≤ (2 : ℝ)⁻¹ ^ prec := by
+      exact div_le_self (by positivity) hqPrev_ge1
+    linarith
+  have htargetHi_gt : target < (targetHi : ℝ) := by
+    dsimp only [targetHi, target]
+    push_cast
+    rw [hbit_cast, zpow_neg, zpow_natCast]
+    linarith
+  have htargetHi_le : (targetHi : ℝ) ≤ target + (2 : ℝ)⁻¹ ^ prec := by
+    dsimp only [targetHi, target]
+    push_cast
+    rw [hbit_cast, zpow_neg, zpow_natCast]
+    linarith
+  have hfloor_lt : (xQ : ℝ) < ((⌊xQ⌋ + 1 : ℤ) : ℝ) := by
+    have hq : xQ < ((⌊xQ⌋ + 1 : ℤ) : ℚ) := by push_cast; exact Int.lt_floor_add_one xQ
+    exact_mod_cast hq
+  have hfloor_le : ((⌊xQ⌋ + 1 : ℤ) : ℝ) ≤ (xQ : ℝ) + 1 := by
+    have hq : ((⌊xQ⌋ + 1 : ℤ) : ℚ) ≤ xQ + 1 := by push_cast; linarith [Int.floor_le xQ]
+    exact_mod_cast hq
+  have hxQ_cast : (xQ : ℝ) = (2 ^ cur.exp : ℝ) * (targetHi : ℝ) - (etaCurLo : ℝ) := by
+    dsimp only [xQ]; push_cast; ring
   have hq_pos : (0 : ℝ) < (2 ^ cur.exp : ℝ) := by positivity
-  have hcur_val : cur.val = (((⌊x⌋ + 1 : ℤ) : ℝ) + archEta (archEnv τ (k + 1)).deg) / (2 ^ cur.exp : ℝ) := rfl
+  have hcur_val : cur.val = (((⌊xQ⌋ + 1 : ℤ) : ℝ) + archEta dCur) / (2 ^ cur.exp : ℝ) := rfl
   have hdiff_gt : ((1 + 2 * bit) / 8) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) < cur.val - prev.val := by
     rw [hcur_val]
-    have h1 : (2 ^ cur.exp : ℝ) * target < ((⌊x⌋ + 1 : ℤ) : ℝ) + archEta (archEnv τ (k + 1)).deg := by
-      dsimp only [x] at hfloor_lt; linarith
-    have h2 : target < (((⌊x⌋ + 1 : ℤ) : ℝ) + archEta (archEnv τ (k + 1)).deg) / (2 ^ cur.exp : ℝ) :=
+    have h1 : (2 ^ cur.exp : ℝ) * target < ((⌊xQ⌋ + 1 : ℤ) : ℝ) + archEta dCur := by
+      have hmul : (2 ^ cur.exp : ℝ) * target < (2 ^ cur.exp : ℝ) * (targetHi : ℝ) :=
+        mul_lt_mul_of_pos_left htargetHi_gt hq_pos
+      linarith
+    have h2 : target < (((⌊xQ⌋ + 1 : ℤ) : ℝ) + archEta dCur) / (2 ^ cur.exp : ℝ) :=
       (lt_div_iff₀ hq_pos).mpr (by linarith)
     dsimp only [target] at h2
     linarith
-  have hdiff_le : cur.val - prev.val ≤ ((5 + 8 * bit) / 32) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
+  have hdiff_le : cur.val - prev.val ≤ ((11 + 16 * bit) / 64) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
     rw [hcur_val]
-    have h1 : ((⌊x⌋ + 1 : ℤ) : ℝ) + archEta (archEnv τ (k + 1)).deg ≤ (2 ^ cur.exp : ℝ) * target + 1 := by
-      dsimp only [x] at hfloor_le; linarith
-    have h2 : (((⌊x⌋ + 1 : ℤ) : ℝ) + archEta (archEnv τ (k + 1)).deg) / (2 ^ cur.exp : ℝ) ≤
-        target + (2 ^ cur.exp : ℝ)⁻¹ := by
+    have h2pow_prec : (2 ^ cur.exp : ℝ) * (2 : ℝ)⁻¹ ^ prec = 1 / 4 := by
+      dsimp only [prec]
+      rw [pow_add, inv_pow, inv_pow]
+      have hne : (2 : ℝ) ^ cur.exp ≠ 0 := by positivity
+      field_simp
+      norm_num
+    have hprec_le : (2 : ℝ)⁻¹ ^ prec ≤ 1 / 4 := by
+      have h2le : (2 : ℕ) ≤ prec := by omega
+      have h4 : (4 : ℝ) ≤ (2 : ℝ) ^ prec := by
+        exact_mod_cast (calc 4 = 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ prec := Nat.pow_le_pow_right (by norm_num) h2le)
+      rw [inv_pow]
+      calc ((2 : ℝ) ^ prec)⁻¹ ≤ (4 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h4
+        _ = 1 / 4 := by norm_num
+    have h1 : ((⌊xQ⌋ + 1 : ℤ) : ℝ) + archEta dCur ≤ (2 ^ cur.exp : ℝ) * target + 3 / 2 := by
+      have hmul : (2 ^ cur.exp : ℝ) * (targetHi : ℝ) ≤ (2 ^ cur.exp : ℝ) * target + 1 / 4 := by
+        have := mul_le_mul_of_nonneg_left htargetHi_le hq_pos.le
+        linarith
+      linarith
+    have h2 : (((⌊xQ⌋ + 1 : ℤ) : ℝ) + archEta dCur) / (2 ^ cur.exp : ℝ) ≤
+        target + (3 / 2 : ℝ) * (2 ^ cur.exp : ℝ)⁻¹ := by
       rw [div_le_iff₀ hq_pos]
-      have : (target + (2 ^ cur.exp : ℝ)⁻¹) * (2 ^ cur.exp : ℝ) = (2 ^ cur.exp : ℝ) * target + 1 := by
+      have : (target + (3 / 2 : ℝ) * (2 ^ cur.exp : ℝ)⁻¹) * (2 ^ cur.exp : ℝ) =
+          (2 ^ cur.exp : ℝ) * target + 3 / 2 := by
         field_simp
       linarith
     have hinv : (2 ^ cur.exp : ℝ)⁻¹ ≤ (1 / 32 : ℝ) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
@@ -858,26 +1178,26 @@ lemma lemma_4_1_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε
       have : (0 : ℝ) < ((1 + 2 * (if ε k then (1 : ℝ) else 0)) / 8) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
         positivity
       linarith
-    have hdiff_le_13 : cur.val - prev.val ≤ (13 / 32 : ℝ) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
-      have : ((5 + 8 * (if ε k then (1 : ℝ) else 0)) / 32) ≤ 13 / 32 := by linarith
+    have hdiff_le_13 : cur.val - prev.val ≤ (27 / 64 : ℝ) * (prev.height : ℝ) ^ (-(τ dPrev : ℤ)) := by
+      have : ((11 + 16 * (if ε k then (1 : ℝ) else 0)) / 64) ≤ 27 / 64 := by linarith
       exact le_trans hdiff_le (mul_le_mul_of_nonneg_right this hHprev_pow_pos.le)
     have hval_gt : (5 : ℝ) / 4 < cur.val := by linarith [ih.val_gt]
     have hval_le_series :
         cur.val ≤ (archTreeNode τ ε 0).val +
-          (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+          (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
             (1 - (1 / 100 : ℝ) ^ (k + 1)) := by
-      have hstep : cur.val ≤ prev.val + (13 / 32 : ℝ) * ((1 / 100 : ℝ) ^ k * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ)) := by
-        linarith [mul_le_mul_of_nonneg_left ih.decay (by norm_num : (0 : ℝ) ≤ 13 / 32)]
+      have hstep : cur.val ≤ prev.val + (27 / 64 : ℝ) * ((1 / 100 : ℝ) ^ k * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ)) := by
+        linarith [mul_le_mul_of_nonneg_left ih.decay (by norm_num : (0 : ℝ) ≤ 27 / 64)]
       have halg :
-          (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+          (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
             (1 - (1 / 100 : ℝ) ^ k) +
-          (13 / 32 : ℝ) * ((1 / 100 : ℝ) ^ k * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ)) =
-          (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+          (27 / 64 : ℝ) * ((1 / 100 : ℝ) ^ k * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ)) =
+          (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
             (1 - (1 / 100 : ℝ) ^ (k + 1)) := by
         rw [pow_succ]; ring
       linarith [ih.val_le_series]
     have hval_lt : cur.val < (7 : ℝ) / 4 := by
-      -- val 0 < 13/8 and (13/32)*(100/99)*H0^{-16} < 1/8
+      -- val 0 < 13/8 and (27/64)*(100/99)*H0^{-16} < 1/8
       have h0_lt : (archTreeNode τ ε 0).val < 13 / 8 := by
         have he2 : 2 ≤ archE1 := archE1_ge_two
         have hq4 : (4 : ℝ) ≤ (2 ^ archE1 : ℝ) := by
@@ -890,7 +1210,7 @@ lemma lemma_4_1_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε
               _ = 4 * 2 ^ (archE1 - 2) := by norm_num
           exact_mod_cast this
         have hval_eq : (archTreeNode τ ε 0).val = 5 / 4 + archEta 2 / (2 ^ archE1 : ℝ) := by
-          simp only [archTreeNode]
+          simp only [archTreeNode, archTreeData, archEnv, archEnvInit]
           rw [hq_eq_r]
           have hpos : (0 : ℝ) < (2 ^ (archE1 - 2) : ℝ) := by positivity
           push_cast; field_simp
@@ -909,18 +1229,18 @@ lemma lemma_4_1_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε
       have hH0_inv : ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) ≤ (16 : ℝ) ^ (-16 : ℤ) := by
         rw [zpow_neg, zpow_neg, zpow_ofNat, zpow_ofNat]
         exact inv_anti₀ (by positivity) (pow_le_pow_left₀ (by norm_num) hH0_ge16 16)
-      have h16_small : (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 1 / 8 := by norm_num
+      have h16_small : (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 1 / 8 := by norm_num
       have h1sub_le : 1 - (1 / 100 : ℝ) ^ (k + 1) ≤ 1 := by
         have : (0 : ℝ) ≤ (1 / 100 : ℝ) ^ (k + 1) := by positivity
         linarith
       have hterm_le :
-          (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+          (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
             (1 - (1 / 100 : ℝ) ^ (k + 1)) < 1 / 8 := by
-        calc (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+        calc (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
               (1 - (1 / 100 : ℝ) ^ (k + 1))
-            ≤ (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) * 1 := by
+            ≤ (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) * 1 := by
               exact mul_le_mul_of_nonneg_left h1sub_le (by positivity)
-          _ ≤ (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
+          _ ≤ (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
               rw [mul_one]
               exact mul_le_mul_of_nonneg_left hH0_inv (by positivity)
           _ < 1 / 8 := h16_small
@@ -956,6 +1276,12 @@ lemma lemma_4_1_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε
     have hL23 := lemma_2_3 (d := dCur) (m := archM dCur) (e := cur.exp) (p_int := cur.pInt)
       hdCur (archM_mod_four dCur) he1 hp_pos.le hp_lt.le
     rcases hL23 with ⟨hdeg, _, _, _, _, hmin, hH_lo, hH_hi⟩
+    have hpoly_cur_eq : cur.poly = archTranslatePoly dCur (archM dCur) (2 ^ cur.exp) cur.pInt :=
+      archTranslatePolyComp_eq dCur (archM dCur) (2 ^ cur.exp) cur.pInt
+    have hH_cur_eq : cur.height = polyHeight (archTranslatePoly dCur (archM dCur) (2 ^ cur.exp) cur.pInt) := by
+      rw [archTreeNode_height_eq, hpoly_cur_eq]
+    rw [← hpoly_cur_eq] at hdeg hmin
+    rw [← hH_cur_eq] at hH_lo hH_hi
     have hq_ge_low : (archEnv τ (k + 1)).qLow ≤ 2 ^ cur.exp := by
       simp only [archEnv, archEnvStep]
       have hprev_low : (archEnv τ k).hLow ≤ prev.height := le_trans ih.h_ge_low ih.h_ge_formula
@@ -1126,7 +1452,7 @@ lemma lemma_4_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (
             _ = 4 * 2 ^ (archE1 - 2) := by norm_num
         exact_mod_cast this
       have hval_eq : (archTreeNode τ ε 0).val = 5 / 4 + archEta 2 / (2 ^ archE1 : ℝ) := by
-        simp only [archTreeNode]; rw [hq_eq_r]
+        simp only [archTreeNode, archTreeData, archEnv, archEnvInit]; rw [hq_eq_r]
         have hpos : (0 : ℝ) < (2 ^ (archE1 - 2) : ℝ) := by positivity
         push_cast; field_simp
       rw [hval_eq]
@@ -1137,21 +1463,21 @@ lemma lemma_4_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (
             ≤ archEta 2 / 4 := div_le_div_of_nonneg_left (by linarith) (by norm_num) hq4
           _ < (3 / 2) / 4 := div_lt_div_of_pos_right hη_hi (by norm_num)
       linarith
-    have hB : (archTreeNode τ ε 0).val + (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 7 / 4 := by
-      have : (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 1 / 8 := by norm_num
+    have hB : (archTreeNode τ ε 0).val + (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 7 / 4 := by
+      have : (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) < 1 / 8 := by norm_num
       linarith
-    have hle_B : archPhi τ ε ≤ (archTreeNode τ ε 0).val + (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
+    have hle_B : archPhi τ ε ≤ (archTreeNode τ ε 0).val + (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
       apply ciSup_le
       intro k
       have hk := (lemma_4_1_i hτ ε k).val_le_series
       have h1sub : 1 - (1 / 100 : ℝ) ^ k ≤ 1 := by
         have : (0 : ℝ) ≤ (1 / 100 : ℝ) ^ k := by positivity
         linarith
-      have hmul : (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
-          (1 - (1 / 100 : ℝ) ^ k) ≤ (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
-        calc _ ≤ (13 / 32 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) * 1 :=
+      have hmul : (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) *
+          (1 - (1 / 100 : ℝ) ^ k) ≤ (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
+        calc _ ≤ (27 / 64 : ℝ) * (100 / 99 : ℝ) * ((archTreeNode τ ε 0).height : ℝ) ^ (-16 : ℤ) * 1 :=
                 mul_le_mul_of_nonneg_left h1sub (by positivity)
-          _ ≤ (13 / 32 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
+          _ ≤ (27 / 64 : ℝ) * (100 / 99 : ℝ) * (16 : ℝ) ^ (-16 : ℤ) := by
                 rw [mul_one]; exact mul_le_mul_of_nonneg_left hH0_inv (by positivity)
       linarith
     linarith
@@ -1191,7 +1517,7 @@ lemma lemma_4_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (
             rw [pow_succ']; ring
   have hshift_val : ∀ N : ℕ,
       (archTreeNode τ ε (k + N)).val - (archTreeNode τ ε k).val ≤
-        (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
+        (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
           (1 - (1 / 100 : ℝ) ^ N) := by
     intro N
     induction N with
@@ -1203,47 +1529,47 @@ lemma lemma_4_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (
       have hH_posN : (0 : ℝ) ≤ ((archTreeNode τ ε (k + N)).height : ℝ) ^ (-(τ (archEnv τ (k + N)).deg : ℤ)) := by
         positivity
       have hstep13 : (archTreeNode τ ε ((k + N) + 1)).val - (archTreeNode τ ε (k + N)).val ≤
-          (13 / 32 : ℝ) * ((1 / 100 : ℝ) ^ N * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ))) := by
+          (27 / 64 : ℝ) * ((1 / 100 : ℝ) ^ N * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ))) := by
         calc (archTreeNode τ ε ((k + N) + 1)).val - (archTreeNode τ ε (k + N)).val
-            ≤ ((5 + 8 * (if ε (k + N) then (1 : ℝ) else 0)) / 32) *
+            ≤ ((11 + 16 * (if ε (k + N) then (1 : ℝ) else 0)) / 64) *
                 ((archTreeNode τ ε (k + N)).height : ℝ) ^ (-(τ (archEnv τ (k + N)).deg : ℤ)) := hstep_le
-          _ ≤ (13 / 32 : ℝ) * ((archTreeNode τ ε (k + N)).height : ℝ) ^ (-(τ (archEnv τ (k + N)).deg : ℤ)) :=
+          _ ≤ (27 / 64 : ℝ) * ((archTreeNode τ ε (k + N)).height : ℝ) ^ (-(τ (archEnv τ (k + N)).deg : ℤ)) :=
                 mul_le_mul_of_nonneg_right (by linarith) hH_posN
-          _ ≤ (13 / 32 : ℝ) * ((1 / 100 : ℝ) ^ N *
+          _ ≤ (27 / 64 : ℝ) * ((1 / 100 : ℝ) ^ N *
                 ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ))) :=
                 mul_le_mul_of_nonneg_left (hshift_decay N) (by norm_num)
       have halg :
-          (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
+          (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
             (1 - (1 / 100 : ℝ) ^ N) +
-          (13 / 32 : ℝ) * ((1 / 100 : ℝ) ^ N *
+          (27 / 64 : ℝ) * ((1 / 100 : ℝ) ^ N *
             ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ))) =
-          (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
+          (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
             (1 - (1 / 100 : ℝ) ^ (N + 1)) := by
         rw [pow_succ]; ring
       linarith
   have hhi_le : archPhi τ ε - (archTreeNode τ ε k).val ≤
-      (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
+      (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
     have hphi_le : archPhi τ ε ≤ (archTreeNode τ ε k).val +
-        (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
+        (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
       apply ciSup_le
       intro m
       by_cases hm : m ≤ k
       · have h1 := hmono.monotone hm
-        linarith [mul_nonneg (by norm_num : (0 : ℝ) ≤ 325 / 792) hHpos.le]
+        linarith [mul_nonneg (by norm_num : (0 : ℝ) ≤ 75 / 176) hHpos.le]
       · have hN := hshift_val (m - k)
         rw [show k + (m - k) = m by omega] at hN
         have h1sub : 1 - (1 / 100 : ℝ) ^ (m - k) ≤ 1 := by
           have : (0 : ℝ) ≤ (1 / 100 : ℝ) ^ (m - k) := by positivity
           linarith
-        have hmul : (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
+        have hmul : (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) *
             (1 - (1 / 100 : ℝ) ^ (m - k)) ≤
-            (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
-          simpa using mul_le_mul_of_nonneg_left h1sub (by positivity : (0 : ℝ) ≤ (325 / 792 : ℝ) * _)
+            (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
+          simpa using mul_le_mul_of_nonneg_left h1sub (by positivity : (0 : ℝ) ≤ (75 / 176 : ℝ) * _)
         linarith
     linarith
   have hhi : archPhi τ ε - (archTreeNode τ ε k).val <
       (1 / 2 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) := by
-    have : (325 / 792 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) <
+    have : (75 / 176 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) <
         (1 / 2 : ℝ) * ((archTreeNode τ ε k).height : ℝ) ^ (-(τ (archEnv τ k).deg : ℤ)) :=
       mul_lt_mul_of_pos_right (by norm_num) hHpos
     linarith
@@ -1371,13 +1697,14 @@ lemma lemma_4_1_iv {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) :
     constructor <;> linarith
   exact ⟨hsep, hinj, hcont⟩
 
-/-- Explicit rational approximants `r_M(ε) ∈ ℚ` from Lemma 4.3(ii). -/
-noncomputable def archRatApprox (τ : ℕ → ℕ) (ε : ℕ → Bool) (M : ℕ) : ℚ :=
-  (⌊(2 : ℝ) ^ (M + 1) * (archTreeNode τ ε M).val⌋ : ℚ) / (2 ^ (M + 1) : ℚ)
+/-- Explicit computable rational approximants `r_M(ε) ∈ ℚ` from Lemma 4.3(ii). -/
+def archRatApprox (τ : ℕ → ℕ) (ε : ℕ → Bool) (M : ℕ) : ℚ :=
+  let node := archTreeData τ ε M
+  ((node.pInt : ℚ) + 1) / (2 ^ node.exp : ℚ)
 
 /-- Lemma 4.3(ii): `|Φ(ε) - r_M(ε)| < 2^{-M}` for every `M ≥ 1`. -/
 lemma lemma_4_3_ii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε : ℕ → Bool) {M : ℕ}
-    (_hM : 1 ≤ M) :
+    (hM : 1 ≤ M) :
     |archPhi τ ε - (archRatApprox τ ε M : ℝ)| < (2 : ℝ)⁻¹ ^ M := by
   have h1 := ((lemma_4_1_iii hτ ε).2 M).2
   have h1_pos := ((lemma_4_1_iii hτ ε).2 M).1
@@ -1403,22 +1730,56 @@ lemma lemma_4_3_ii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (�
       _ ≤ (2 : ℝ)⁻¹ * ((2 : ℝ) ^ M)⁻¹ :=
           mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) hpow_ge) (by positivity)
       _ = (2 : ℝ)⁻¹ ^ (M + 1) := by rw [pow_succ', inv_pow]
-  have hrat_cast : (archRatApprox τ ε M : ℝ) =
-      ((⌊(2 : ℝ) ^ (M + 1) * (archTreeNode τ ε M).val⌋ : ℤ) : ℝ) / (2 : ℝ) ^ (M + 1) := by
-    unfold archRatApprox
-    push_cast
-    rfl
-  have h2pos : (0 : ℝ) < (2 : ℝ) ^ (M + 1) := by positivity
-  have hrat_le : (archRatApprox τ ε M : ℝ) ≤ (archTreeNode τ ε M).val := by
-    rw [hrat_cast, div_le_iff₀ h2pos, mul_comm]
-    exact Int.floor_le _
-  have hrat_gt : (archTreeNode τ ε M).val - (2 : ℝ)⁻¹ ^ (M + 1) < (archRatApprox τ ε M : ℝ) := by
-    rw [hrat_cast, lt_div_iff₀ h2pos]
-    have hfl := Int.lt_floor_add_one ((2 : ℝ) ^ (M + 1) * (archTreeNode τ ε M).val)
-    have hmul : ((archTreeNode τ ε M).val - (2 : ℝ)⁻¹ ^ (M + 1)) * (2 : ℝ) ^ (M + 1) =
-        (2 : ℝ) ^ (M + 1) * (archTreeNode τ ε M).val - 1 := by
-      rw [sub_mul, inv_pow, inv_mul_cancel₀ h2pos.ne']; ring
+  have hqM_ge : 2 ^ M ≤ 2 ^ (archTreeNode τ ε M).exp := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : M ≠ 0)
+    have hq_low : (archEnv τ (m + 1)).qLow ≤ 2 ^ (archTreeNode τ ε (m + 1)).exp := hM_inv.q_ge_low
+    have hlow_m : 16 ^ (2 ^ m) ≤ (archEnv τ m).hLow := archEnv_hLow_ge_sixteen_pow hτ m
+    have hd_m : 2 ≤ (archEnv τ m).deg := (archEnv_deg_bounds τ m).1
+    have hτ_m : 16 ≤ τ (archEnv τ m).deg := by have := hτ _ hd_m; nlinarith
+    have hm_le : m + 1 ≤ 2 ^ m := Nat.lt_two_pow_self
+    have h2m_le : 2 ^ (m + 1) ≤ 16 ^ (2 ^ m) := by
+      calc 2 ^ (m + 1) ≤ 2 ^ (2 ^ m) := Nat.pow_le_pow_right (by norm_num) hm_le
+        _ ≤ 16 ^ (2 ^ m) := Nat.pow_le_pow_left (by norm_num) _
+    have hpow_m : (archEnv τ m).hLow ≤ (archEnv τ m).hLow ^ (τ (archEnv τ m).deg) :=
+      Nat.le_self_pow (by omega) _
+    have hq_step : (archEnv τ m).hLow ^ (τ (archEnv τ m).deg) ≤ (archEnv τ (m + 1)).qLow := by
+      simp only [archEnv, archEnvStep]
+      exact Nat.le_mul_of_pos_left _ (by norm_num)
+    exact le_trans h2m_le (le_trans hlow_m (le_trans hpow_m (le_trans hq_step hq_low)))
+  have hrat_diff :
+      (archTreeNode τ ε M).val - (archRatApprox τ ε M : ℝ) =
+        (archEta (archEnv τ M).deg - 1) / (2 ^ (archTreeNode τ ε M).exp : ℝ) := by
+    have hval_def : (archTreeNode τ ε M).val =
+        (((archTreeData τ ε M).pInt : ℝ) + archEta (archEnv τ M).deg) /
+          (2 ^ (archTreeData τ ε M).exp : ℝ) := rfl
+    have hrat_def : (archRatApprox τ ε M : ℝ) =
+        (((archTreeData τ ε M).pInt : ℝ) + 1) / (2 ^ (archTreeData τ ε M).exp : ℝ) := by
+      unfold archRatApprox
+      push_cast
+      rfl
+    rw [hval_def, hrat_def, ← sub_div]
+    change (((archTreeData τ ε M).pInt : ℝ) + archEta (archEnv τ M).deg -
+        (((archTreeData τ ε M).pInt : ℝ) + 1)) / (2 ^ (archTreeData τ ε M).exp : ℝ) =
+      (archEta (archEnv τ M).deg - 1) / (2 ^ (archTreeData τ ε M).exp : ℝ)
+    ring
+  have hη_lo : 1 < archEta (archEnv τ M).deg := one_lt_archEta hd
+  have hη_hi : archEta (archEnv τ M).deg < 3 / 2 := archEta_lt_three_halves hd
+  have hqM_pos : (0 : ℝ) < (2 ^ (archTreeNode τ ε M).exp : ℝ) := by positivity
+  have hrat_lt_val : (archRatApprox τ ε M : ℝ) < (archTreeNode τ ε M).val := by
+    have : 0 < (archTreeNode τ ε M).val - (archRatApprox τ ε M : ℝ) := by
+      rw [hrat_diff]
+      exact div_pos (by linarith) hqM_pos
     linarith
+  have hval_sub_rat : (archTreeNode τ ε M).val - (archRatApprox τ ε M : ℝ) < (2 : ℝ)⁻¹ ^ (M + 1) := by
+    rw [hrat_diff]
+    have hqM_ge_r : (2 : ℝ) ^ M ≤ (2 ^ (archTreeNode τ ε M).exp : ℝ) := by exact_mod_cast hqM_ge
+    calc (archEta (archEnv τ M).deg - 1) / (2 ^ (archTreeNode τ ε M).exp : ℝ)
+        < (1 / 2 : ℝ) / (2 ^ (archTreeNode τ ε M).exp : ℝ) :=
+          div_lt_div_of_pos_right (by linarith) hqM_pos
+      _ = (2 : ℝ)⁻¹ * (2 ^ (archTreeNode τ ε M).exp : ℝ)⁻¹ := by rw [div_eq_mul_inv]; ring
+      _ ≤ (2 : ℝ)⁻¹ * ((2 : ℝ) ^ M)⁻¹ :=
+          mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) hqM_ge_r) (by positivity)
+      _ = (2 : ℝ)⁻¹ ^ (M + 1) := by rw [pow_succ', inv_pow]
   have hHpos : (0 : ℝ) < ((archTreeNode τ ε M).height : ℝ) ^ (-(τ (archEnv τ M).deg : ℤ)) := by
     have := Nat.one_le_pow M 2 (by norm_num)
     have : 1 ≤ (archTreeNode τ ε M).height := le_trans this hHM_ge
@@ -3116,18 +3477,10 @@ theorem theorem_1_1_and_cor_1_2 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2
           have hL2 := (lemma_2_3 hd (archM_mod_four d) hinv2.exp_ge_one hinv2.p_pos.le hinv2.p_lt.le).2.2.1
           have hpoly1 : (archTreeNode τ' ε k₁).poly =
               archTranslatePoly d (archM d) (2 ^ (archTreeNode τ' ε k₁).exp) (archTreeNode τ' ε k₁).pInt := by
-            cases k₁ with
-            | zero =>
-              have hd_2 : d = 2 := by simpa [archEnv, archEnvInit] using hk₁.1.symm
-              subst hd_2; rfl
-            | succ j => simp [archTreeNode, hk₁.1]
+            simpa [hk₁.1] using archTreeNode_poly_eq τ' ε k₁
           have hpoly2 : (archTreeNode τ' ε k₂).poly =
               archTranslatePoly d (archM d) (2 ^ (archTreeNode τ' ε k₂).exp) (archTreeNode τ' ε k₂).pInt := by
-            cases k₂ with
-            | zero =>
-              have hd_2 : d = 2 := by simpa [archEnv, archEnvInit] using hk₂.1.symm
-              subst hd_2; rfl
-            | succ j => simp [archTreeNode, hk₂.1]
+            simpa [hk₂.1] using archTreeNode_poly_eq τ' ε k₂
           rw [hpoly1, hpoly2, hL1, hL2] at hlead_eq
           have hm_pos : (0 : ℤ) < (archM d : ℤ) := by exact_mod_cast (by have := archM_ge_two d; omega : 0 < archM d)
           have hpow_eq : (2 ^ (archTreeNode τ' ε k₁).exp : ℤ) ^ d = (2 ^ (archTreeNode τ' ε k₂).exp : ℤ) ^ d :=
@@ -3266,11 +3619,7 @@ theorem theorem_1_1_and_cor_1_2 (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2
         have hHG_gt_B0 : (B0 : ℝ) < (polyHeight Gk : ℝ) := by
           have hlead_ge : (archEnv τ' k).hLow ≤ (Fk.leadingCoeff).natAbs := by
             have hpoly : Fk = archTranslatePoly d (archM d) (2 ^ (archTreeNode τ' ε k).exp) (archTreeNode τ' ε k).pInt := by
-              cases k with
-              | zero =>
-                have hd_2 : d = 2 := by simpa [archEnv, archEnvInit] using hk_deg.symm
-                subst hd_2; rfl
-              | succ j => simp [Fk, archTreeNode, hk_deg]
+              simpa [Fk, hk_deg] using archTreeNode_poly_eq τ' ε k
             have hL := (lemma_2_3 hd (archM_mod_four d) hk_inv.exp_ge_one hk_inv.p_pos.le hk_inv.p_lt.le).2.2.1
             rw [hpoly, hL]
             have hcast : ((archM d : ℤ) * (2 ^ (archTreeNode τ' ε k).exp : ℤ) ^ d).natAbs =
