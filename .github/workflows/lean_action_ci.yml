@@ -1,0 +1,50 @@
+name: Lean 4 Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  full_verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install $(cat lean-toolchain)
+
+      - name: Gate 1 - Verify statement lock
+        run: sha256sum -c statement_lock.sha256
+
+      - name: Gate 2 - Hygiene scan
+        run: |
+          if grep -rnE '^\s*[^-/].*\b(sorry|admit|axiom|unsafe|extern|partial|opaque|native_decide)\b' EffectiveMahlerTNumbers/ comparator/ChallengeDefs.lean comparator/Solution.lean; then
+            echo "ERROR: Forbidden keyword detected!"
+            exit 1
+          fi
+
+      - name: Fetch Mathlib precompiled oleans
+        run: lake exe cache get
+
+      - name: Gate 3 - Build ChallengeDefs, Challenge, EffectiveMahlerTNumbers, and Solution
+        run: lake build ChallengeDefs Challenge EffectiveMahlerTNumbers Solution
+
+      - name: Gate 4 - Verify axiom audit
+        run: |
+          OUTPUT=$(lake env lean EffectiveMahlerTNumbers/AuditAxioms.lean 2>&1)
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -E "depends on axioms:" | grep -vqE "\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]"; then
+            echo "ERROR: Non-standard axiom detected!"
+            exit 1
+          fi
+
+      - name: Gate 5 - Run lean-comparator
+        run: lake comparator --inadvisably-no-sandbox
