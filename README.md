@@ -2,9 +2,11 @@
 
 Prince Anand · December 2026
 
-We prove in Lean 4 that for every integer sequence $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4 d^2$, there exist continuous injections $\Phi : \{0,1\}^{\mathbb{N}} \to (5/4, 7/4)$, $\Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}$, and $\Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$ (for every prime $p$) whose images consist of real, non-real complex, and $p$-adic Mahler $T$-numbers satisfying $w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1$ (and $w_{2d}(\zeta) \ge (\tau_d - 2)/2$ in $\mathbb{C} \setminus \mathbb{R}$), uniform effective transcendence measures in every degree, and explicit rational or integer approximants.
+We prove in Lean 4 that for every integer sequence $`(\tau_d)_{d \ge 2}`$ satisfying $`\tau_d \ge 4 d^2`$, there exist continuous injections
+$$\Phi : \{0,1\}^{\mathbb{N}} \to \left(\frac{5}{4}, \frac{7}{4}\right), \qquad \Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}, \qquad \Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$$
+(for every prime $`p`$) whose images consist of real, non-real complex, and $`p`$-adic Mahler $`T`$-numbers satisfying $`w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1`$ (and $`w_{2d}(\zeta) \ge (\tau_d - 2)/2`$ in $`\mathbb{C} \setminus \mathbb{R}`$), uniform effective transcendence measures in every degree, and explicit rational or integer approximants.
 
-The proof derives archimedean and $p$-adic linear independence measures for powers of binomial roots $(1 + 1/m)^{1/d}$ and $(1 + k p^v)^{1/d}$ via simultaneous Hermite–Padé approximants to $(1 - z)^{j/d}$, embeds dyadic rational and monic $p$-adic translates of these generators into epoch-gated nested-interval trees, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $N(X) = P(X+i)P(X-i)$.
+The proof derives archimedean and $`p`$-adic linear independence measures for powers of binomial roots $`(1 + 1/m)^{1/d}`$ and $`(1 + k p^v)^{1/d}`$ via simultaneous Hermite–Padé approximants to $`(1 - z)^{j/d}`$, embeds dyadic rational and monic $`p`$-adic translates of these generators into epoch-gated nested-interval trees, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $`N(X) = P(X+i)P(X-i)`$.
 
 ## Lean formalization
 
@@ -14,10 +16,10 @@ The Lean 4 development (pinned to `v4.35.0` in `lean-toolchain`, with Mathlib4 a
 | :--- | :--- | :--- |
 | Unified Main Theorem (Theorem 1.1, Corollary 1.2, Theorem 1.3) | `EffectiveMahlerTNumbers.theorem_main` | `EffectiveMahlerTNumbers/MainTheorem.lean`, `comparator/Challenge.lean` |
 | Section 2 (Primorial/LCM bounds & arithmetic progressions: Lemmas 2.1–2.2) | `primorial_le_four_pow`, `lcm_range_le_sixteen_pow`, `lemma_2_2_padicValNat`, `lemma_2_2_dvd` | `EffectiveMahlerTNumbers/Section3HermitePade.lean` |
-| Section 2 (Archimedean dyadic & monic $p$-adic translates: Lemmas 2.3–2.4) | `lemma_2_3`, `padicBinomRoot`, `padicBinomApprox_spec`, `lemma_2_4`, `koksmaWStar_le_mahlerW`, `padicKoksmaWStar_le_padicMahlerW` | `EffectiveMahlerTNumbers/Section2Translates.lean` |
+| Section 2 (Archimedean dyadic & monic $`p`$-adic translates: Lemmas 2.3–2.4) | `lemma_2_3`, `padicBinomRoot`, `padicBinomApprox_spec`, `lemma_2_4`, `koksmaWStar_le_mahlerW`, `padicKoksmaWStar_le_padicMahlerW` | `EffectiveMahlerTNumbers/Section2Translates.lean` |
 | Section 3 (Hermite–Padé approximants, Props. 3.3–3.4, Theorem 1.4(i)–(ii)) | `padeTaylorCoeff_eq_zero`, `padeDet_eq_monomial`, `padeQArch_abs_le`, `padeRArch_abs_le`, `padeQPadic_abs_le`, `padeRPadic_norm_le`, `theorem_1_4_arch`, `theorem_1_4_padic` | `EffectiveMahlerTNumbers/Section3HermitePade.lean` |
 | Sections 4–5 (Archimedean epoch-gated tree, Theorem 1.1, Corollary 1.2) | `archTreeData`, `archPhi`, `archRatApprox`, `lemma_4_1_i`, `lemma_4_2_i`, `lemma_4_3_ii`, `lemma_5_1_i`, `proposition_5_2`, `proposition_5_3`, `theorem_1_1_and_cor_1_2` | `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` |
-| Section 6 ($p$-Adic epoch-gated tree, Theorem 1.3) | `padicTree`, `padicPhi`, `padicA`, `lemma_6_1_i`, `lemma_6_2_ii`, `lemma_6_2_iv_approx`, `lemma_6_3_i`, `proposition_6_4`, `proposition_6_5`, `theorem_1_3` | `EffectiveMahlerTNumbers/Section6Padic.lean` |
+| Section 6 ($`p`$-Adic epoch-gated tree, Theorem 1.3) | `padicTree`, `padicPhi`, `padicA`, `lemma_6_1_i`, `lemma_6_2_ii`, `lemma_6_2_iv_approx`, `lemma_6_3_i`, `proposition_6_4`, `proposition_6_5`, `theorem_1_3` | `EffectiveMahlerTNumbers/Section6Padic.lean` |
 
 ## Setup
 
