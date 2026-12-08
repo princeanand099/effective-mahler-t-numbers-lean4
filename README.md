@@ -2,9 +2,11 @@
 
 Prince Anand · December 2026
 
-We prove in Lean 4 that for every integer sequence $`(\tau_d)_{d \ge 2}`$ satisfying $`\tau_d \ge 4 d^2`$, there exist continuous injections
+We prove in Lean 4 that for every integer sequence $`(\tau_d)_{d \ge 2}`$ with $`\tau_d \ge 4 d^2`$, there exist continuous injections
 $$\Phi : \{0,1\}^{\mathbb{N}} \to \left(\frac{5}{4}, \frac{7}{4}\right), \qquad \Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}, \qquad \Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$$
-(for every prime $`p`$) whose images consist of real, non-real complex, and $`p`$-adic Mahler $`T`$-numbers satisfying $`w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1`$ (and $`w_{2d}(\zeta) \ge (\tau_d - 2)/2`$ in $`\mathbb{C} \setminus \mathbb{R}`$), uniform effective transcendence measures in every degree, and explicit rational or integer approximants.
+(for every prime $`p`$) whose images are Cantor sets of real, non-real complex, and $`p`$-adic Mahler $`T`$-numbers.
+
+Every point $`\xi`$ in the real or $`p`$-adic image satisfies $`w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1`$ for all $`d \ge 2`$ (and $`w_{2d}(\zeta) \ge (\tau_d - 2)/2`$ for $`\zeta \in \Phi_{\mathbb{C}}(\{0,1\}^{\mathbb{N}})`$), together with uniform effective transcendence measures in every degree and explicit rational or integer approximants.
 
 The proof derives archimedean and $`p`$-adic linear independence measures for powers of binomial roots $`(1 + 1/m)^{1/d}`$ and $`(1 + k p^v)^{1/d}`$ via simultaneous Hermite–Padé approximants to $`(1 - z)^{j/d}`$, embeds dyadic rational and monic $`p`$-adic translates of these generators into epoch-gated nested-interval trees, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $`N(X) = P(X+i)P(X-i)`$.
 
