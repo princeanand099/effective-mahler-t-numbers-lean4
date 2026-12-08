@@ -1,37 +1,19 @@
-# Proof Path
+# Proof Architecture
 
-This document maps the manuscript *Effective Constructions of Real, Complex, and $p$-Adic Mahler $T$-Numbers* (Prince Anand, December 2026) to the Lean 4 modules in this repository.
+1. **Arithmetical Preliminaries (Section 2)**
+   - `Section3HermitePade` proves the elementary primorial and least common multiple bounds $\vartheta(m) \le 4^m$ and $\mathrm{lcm}(1, \dots, M) \le 16^M$ (`primorial_le_four_pow`, `lcm_range_le_sixteen_pow`, Lemma 2.1) and bounds the $q$-adic valuation of products of arithmetic progressions (`lemma_2_2_padicValNat`, `lemma_2_2_dvd`, Lemma 2.2).
+   - `Section2Translates` proves Mahler and Koksma exponent comparisons (`koksmaWStar_le_mahlerW`, `padicKoksmaWStar_le_padicMahlerW`, `mahlerW_lt_top_of_measure`, `padicMahlerW_lt_top_of_measure`), establishes Eisenstein irreducibility, primitivity, and two-sided height bounds for archimedean dyadic translates (`lemma_2_3`), and constructs the convergent $p$-adic binomial root (`padicBinomRoot`), modular integer truncations (`padicBinomApprox_spec`), and monic $p$-adic translates (`lemma_2_4`).
 
-## Module Dependency Graph
+2. **Hermite–Padé Linear Independence Measures (Section 3)**
+   - `Section3HermitePade` defines the rational Hermite–Padé coefficients `padeCoeff` and polynomials `padePoly`, proves vanishing order $(n + 1)N$ at $z = 0$ (`padeTaylorCoeff_eq_zero`, Lemma 3.1) and monomial determinant nonvanishing (`padeDet_eq_monomial`, Lemma 3.2), establishes single-exponential archimedean and $p$-adic bounds (`padeQArch_abs_le`, `padeRArch_abs_le`, `padeQPadic_abs_le`, `padeRPadic_norm_le`, Propositions 3.3–3.4), and proves Theorem 1.4(i)–(ii) (`theorem_1_4_arch`, `theorem_1_4_padic`).
 
-```text
-comparator/ChallengeDefs.lean
- ├── EffectiveMahlerTNumbers/Section2Translates.lean
- │    ├── EffectiveMahlerTNumbers/Sections4And5RealComplex.lean
- │    └── EffectiveMahlerTNumbers/Section6Padic.lean
- └── EffectiveMahlerTNumbers/Section3HermitePade.lean
-      ├── EffectiveMahlerTNumbers/Sections4And5RealComplex.lean
-      └── EffectiveMahlerTNumbers/Section6Padic.lean
-           └── EffectiveMahlerTNumbers/MainTheorem.lean
-                ├── EffectiveMahlerTNumbers.lean
-                ├── EffectiveMahlerTNumbers/AuditAxioms.lean
-                └── comparator/Solution.lean
-```
+3. **Archimedean and Complex Epoch-Gated Construction (Sections 4–5)**
+   - `Sections4And5RealComplex` constructs the computable archimedean epoch-gated height envelope and dyadic tree (`archEnv`, `approxEta`, `archTreeData`, `archPhi`, `archRatApprox`), proves convergence, Cantor separation, epoch termination, bounded gaps, and rational approximation (Lemmas 4.1–4.3), establishes height cutoffs and bounded-gap denominator transfer (`lemma_5_1_i`, `proposition_5_2`, `proposition_5_3`), and proves Theorem 1.1 and Corollary 1.2(i)–(ii) via norm polynomials (`normPoly`, `theorem_1_1_and_cor_1_2`).
 
-## Manuscript-to-Lean Correspondence
+4. **$p$-Adic Epoch-Gated Construction (Section 6)**
+   - `Section6Padic` constructs the parallel computable $p$-adic epoch-gated tree in $\mathbb{Z}_p$ (`padicEpoch`, `padicTree`, `padicPhi`, `padicA`), proves ultrametric convergence, Cantor separation, integer approximation, and bounded-gap height transfer (`lemma_6_1_i`, `lemma_6_2_ii`, `lemma_6_2_iv_approx`, `lemma_6_3_i`, `proposition_6_4`, `proposition_6_5`), and proves Theorem 1.3 (`theorem_1_3`).
 
-| Manuscript Result | Lean Module | Key Declarations |
-| --- | --- | --- |
-| Section 1 definitions ($H(P)$, $w_n$, $w_n^*$, $T$-numbers) | `comparator/ChallengeDefs.lean` | `polyHeight`, `IsPrimitiveMinimalPolyC`, `IsPrimitiveMinimalPolyQp`, `mahlerW`, `koksmaWStar`, `padicMahlerW`, `padicKoksmaWStar`, `IsRealTNumber`, `IsComplexTNumber`, `IsPadicTNumber` |
-| Lemma 2.1 (primorial & LCM bounds) | `EffectiveMahlerTNumbers/Section3HermitePade.lean` | `primorial_le_four_pow`, `lcm_range_le_sixteen_pow` |
-| Lemma 2.2 ($q$-adic valuations of arithmetic progressions) | `EffectiveMahlerTNumbers/Section3HermitePade.lean` | `lemma_2_2_padicValNat`, `lemma_2_2_dvd` |
-| Lemma 2.3 (archimedean dyadic translates) | `EffectiveMahlerTNumbers/Section2Translates.lean` | `archTranslatePoly`, `realBinomRoot`, `lemma_2_3` |
-| Lemma 2.4 ($p$-adic binomial roots & monic translates) | `EffectiveMahlerTNumbers/Section2Translates.lean` | `padicBinomRoot`, `padicBinomApprox`, `padicTranslatePoly`, `lemma_2_4` |
-| Lemmas 3.1–3.2 (Hermite–Padé vanishing & determinant) | `EffectiveMahlerTNumbers/Section3HermitePade.lean` | `padeTaylorCoeff_eq_zero`, `padeDet_eq_monomial`, `padeDet_eval_ne_zero` |
-| Propositions 3.3–3.4 (archimedean & $p$-adic Padé bounds) | `EffectiveMahlerTNumbers/Section3HermitePade.lean` | `padeQArch_abs_le`, `padeRArch_abs_le`, `padeQPadic_abs_le`, `padeRPadic_norm_le` |
-| Theorem 1.4(i)–(ii) (linear independence measures) | `EffectiveMahlerTNumbers/Section3HermitePade.lean` | `theorem_1_4_arch`, `theorem_1_4_padic` |
-| Lemmas 4.1–4.3 (archimedean epoch-gated dyadic tree) | `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` | `archPhi`, `archRatApprox`, `lemma_4_1_i`, `lemma_4_1_iii`, `lemma_4_1_iv`, `lemma_4_2_i`, `lemma_4_2_ii`, `lemma_4_3_ii` |
-| Lemma 5.1, Propositions 5.2–5.3 (archimedean height transfer) | `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` | `lemma_5_1_i`, `lemma_5_1_ii`, `lemma_5_1_iii`, `proposition_5_2`, `proposition_5_3` |
-| Theorem 1.1 & Corollary 1.2(i)–(ii) (real & complex $T$-numbers) | `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` | `theorem_1_1_and_cor_1_2` |
-| Lemmas 6.1–6.3, Propositions 6.4–6.5, Theorem 1.3 ($p$-adic $T$-numbers) | `EffectiveMahlerTNumbers/Section6Padic.lean` | `padicPhi`, `lemma_6_1_i`, `lemma_6_2_ii`, `lemma_6_3_i`, `proposition_6_4`, `proposition_6_5`, `theorem_1_3` |
-| Unified main theorem | `EffectiveMahlerTNumbers/MainTheorem.lean`, `comparator/Challenge.lean` | `EffectiveMahlerTNumbers.theorem_main` |
+5. **Verification**
+   - `MainTheorem` combines `theorem_1_1_and_cor_1_2` and `theorem_1_3` into `EffectiveMahlerTNumbers.theorem_main`.
+   - `AuditAxioms` prints axiom dependencies for 9 declarations.
+   - `comparator/` provides standalone statement definitions (`ChallengeDefs.lean`), the locked zero-hypothesis statement (`Challenge.lean`), and the re-export entry point (`Solution.lean`) checked by `lake comparator`.

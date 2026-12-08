@@ -1,27 +1,12 @@
-# Progress
+# Module Inventory
 
-All results from *Effective Constructions of Real, Complex, and $p$-Adic Mahler $T$-Numbers* (Prince Anand, December 2026) are formalized and verified on Lean 4 `v4.35.0` and Mathlib `v4.35.0`.
+6 library modules under `EffectiveMahlerTNumbers/`, together with standalone comparator modules under `comparator/`.
 
-## Module Status
-
-| File | Lines | Status |
-| --- | ---: | --- |
-| `comparator/ChallengeDefs.lean` | 87 | Locked (`statement_lock.sha256`) |
-| `comparator/Challenge.lean` | 59 | Locked (`statement_lock.sha256`) |
-| `comparator/Solution.lean` | 1 | Verified |
-| `EffectiveMahlerTNumbers.lean` | 5 | Verified |
-| `EffectiveMahlerTNumbers/Section2Translates.lean` | 1,944 | Complete (0 `sorry`, 0 custom axioms) |
-| `EffectiveMahlerTNumbers/Section3HermitePade.lean` | 4,004 | Complete (0 `sorry`, 0 custom axioms) |
-| `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` | 3,369 | Complete (0 `sorry`, 0 custom axioms) |
-| `EffectiveMahlerTNumbers/Section6Padic.lean` | 2,355 | Complete (0 `sorry`, 0 custom axioms) |
-| `EffectiveMahlerTNumbers/MainTheorem.lean` | 59 | Complete (0 `sorry`, 0 custom axioms) |
-| `EffectiveMahlerTNumbers/AuditAxioms.lean` | 19 | Verified |
-| **Total** | **11,902** | **Complete** |
-
-## Verification Gates
-
-- Statement lock (`sha256sum -c statement_lock.sha256`): PASS
-- Hygiene scan (no `sorry`, `admit`, `axiom`, `unsafe`, `extern`, `partial`, `opaque`, `native_decide`): PASS
-- Full build (`lake build ChallengeDefs Challenge EffectiveMahlerTNumbers Solution`): PASS
-- Axiom audit (`lake env lean EffectiveMahlerTNumbers/AuditAxioms.lean`): PASS (`[propext, Classical.choice, Quot.sound]` only)
-- Comparator (`lake comparator --inadvisably-no-sandbox`): PASS (`Lean default kernel accepts the solution`)
+| Module | Contents |
+| :--- | :--- |
+| `EffectiveMahlerTNumbers.Section2Translates` | `polyHeight` bounds, `koksmaWStar_le_mahlerW`, `padicKoksmaWStar_le_padicMahlerW`, `archTranslatePoly`, Lemma 2.3 (`lemma_2_3`), `padicBinomRoot`, `padicBinomApprox_spec`, `padicTranslatePoly`, Lemma 2.4 (`lemma_2_4`) |
+| `EffectiveMahlerTNumbers.Section3HermitePade` | Lemma 2.1 (`primorial_le_four_pow`, `lcm_range_le_sixteen_pow`), Lemma 2.2 (`lemma_2_2_padicValNat`, `lemma_2_2_dvd`), Lemmas 3.1–3.2 (`padeTaylorCoeff_eq_zero`, `padeDet_eq_monomial`), Propositions 3.3–3.4, Theorem 1.4(i)–(ii) (`theorem_1_4_arch`, `theorem_1_4_padic`) |
+| `EffectiveMahlerTNumbers.Sections4And5RealComplex` | `archEnv`, `approxEta`, `archTreeData`, `archPhi`, `archRatApprox`, Lemmas 4.1–4.3, Lemma 5.1, Propositions 5.2–5.3, `normPoly`, Theorem 1.1 and Corollary 1.2(i)–(ii) (`theorem_1_1_and_cor_1_2`) |
+| `EffectiveMahlerTNumbers.Section6Padic` | `padicEpoch`, `padicTree`, `padicPhi`, `padicA`, Lemmas 6.1–6.3, Propositions 6.4–6.5, Theorem 1.3 (`theorem_1_3`) |
+| `EffectiveMahlerTNumbers.MainTheorem` | Unified main theorem (`EffectiveMahlerTNumbers.theorem_main`) |
+| `EffectiveMahlerTNumbers.AuditAxioms` | `#print axioms` audit across 9 declarations |

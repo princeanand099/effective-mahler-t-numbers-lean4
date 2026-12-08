@@ -1,32 +1,60 @@
 # Effective Constructions of Real, Complex, and p-Adic Mahler T-Numbers
 
-We prove in Lean 4 that for every integer sequence $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4 d^2$, there exist continuous injections $\Phi : \{0,1\}^{\mathbb{N}} \to (5/4, 7/4)$, $\Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}$, and $\Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$ (for every prime $p$) whose images consist of real, non-real complex, and $p$-adic Mahler $T$-numbers with prescribed superlinear growth of the Mahler and Koksma approximation exponents, uniform effective transcendence measures in every degree, and explicit rational or integer approximants.
+Prince Anand · December 2026
 
-Built on Lean 4 (`v4.35.0`), Mathlib (`v4.35.0`), and `leanprover/comparator` (`v4.35.0`) with zero external axioms and zero unproven hypotheses.
+We prove in Lean 4 that for every integer sequence $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4 d^2$, there exist continuous injections $\Phi : \{0,1\}^{\mathbb{N}} \to (5/4, 7/4)$, $\Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}$, and $\Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$ (for every prime $p$) whose images consist of real, non-real complex, and $p$-adic Mahler $T$-numbers satisfying $w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1$ (and $w_{2d}(\zeta) \ge (\tau_d - 2)/2$ in $\mathbb{C} \setminus \mathbb{R}$), uniform effective transcendence measures in every degree, and explicit rational or integer approximants.
 
-## Proof Structure
+The proof derives archimedean and $p$-adic linear independence measures for powers of binomial roots $(1 + 1/m)^{1/d}$ and $(1 + k p^v)^{1/d}$ via simultaneous Hermite–Padé approximants to $(1 - z)^{j/d}$, embeds dyadic rational and monic $p$-adic translates of these generators into epoch-gated nested-interval trees, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $N(X) = P(X+i)P(X-i)$.
 
-1. **Arithmetical preliminaries (`EffectiveMahlerTNumbers/Section2Translates.lean`, `Section3HermitePade.lean`)**:
-   - Elementary primorial and least common multiple bounds ($\vartheta(m) \le 4^m$ and $\mathrm{lcm}(1, \dots, M) \le 16^M$) and $q$-adic valuation bounds for products of arithmetic progressions (Lemmas 2.1–2.2).
-   - Minimal polynomials, Eisenstein irreducibility, primitivity, and two-sided height bounds for archimedean dyadic translates $(p + \eta)/2^e$ and monic $p$-adic translates $a + p^e \eta$, together with convergent $p$-adic binomial roots and modular integer truncations (Lemmas 2.3–2.4).
-2. **Hermite–Padé linear independence measures (`EffectiveMahlerTNumbers/Section3HermitePade.lean`)**:
-   - Explicit rational Hermite–Padé approximants to $(1 - z)^{j/d}$, vanishing order $(n+1)N$ at $z = 0$, non-vanishing monomial determinant $\Delta(z)$, cleared integer coefficients, and single-exponential archimedean and $p$-adic remainder bounds (Lemmas 3.1–3.2, Propositions 3.3–3.4).
-   - Archimedean and $p$-adic linear independence measures for $(1 + 1/m)^{1/d}$ and $(1 + k p^v)^{1/d}$ whose height exponents depend only on the polynomial degree $n$ (Theorem 1.4(i)–(ii)).
-3. **Archimedean epoch-gated tree and complex extension (`EffectiveMahlerTNumbers/Sections4And5RealComplex.lean`)**:
-   - Epoch-gated dyadic nested-interval tree $\Phi : \{0,1\}^{\mathbb{N}} \to (5/4, 7/4)$, convergence, Cantor separation, epoch termination, rational approximants, bounded-gap denominator growth, and uniform transcendence measures (Lemmas 4.1–4.3, Lemma 5.1, Propositions 5.2–5.3, Theorem 1.1).
-   - Complex translation $\Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}$ via norm polynomials $N(X) = P(X+i)P(X-i)$ (Corollary 1.2).
-4. **$p$-Adic epoch-gated tree (`EffectiveMahlerTNumbers/Section6Padic.lean`)**:
-   - Parallel $p$-adic epoch-gated tree $\Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p$, ultrametric convergence, Cantor separation, integer approximants, bounded-gap transfer, and uniform $p$-adic transcendence measures (Lemmas 6.1–6.3, Propositions 6.4–6.5, Theorem 1.3).
-5. **Unified entry point (`EffectiveMahlerTNumbers/MainTheorem.lean`, `comparator/Challenge.lean`)**:
-   - `EffectiveMahlerTNumbers.theorem_main` unifies Theorem 1.1, Corollary 1.2, and Theorem 1.3 into a single theorem checked against `comparator/Challenge.lean` by `lean-comparator`.
+## Lean formalization
+
+The Lean 4 development (pinned to `v4.35.0` in `lean-toolchain`, with Mathlib4 and `leanprover/comparator` pinned in `lakefile.toml`) formalizes Theorem 1.1, Corollary 1.2(i)–(ii), Theorem 1.3, and Theorem 1.4(i)–(ii) with no hypotheses and no external axioms.
+
+| Manuscript Result | Lean Declaration | Module |
+| :--- | :--- | :--- |
+| Unified Main Theorem (Theorem 1.1, Corollary 1.2, Theorem 1.3) | `EffectiveMahlerTNumbers.theorem_main` | `EffectiveMahlerTNumbers/MainTheorem.lean`, `comparator/Challenge.lean` |
+| Section 2 (Primorial/LCM bounds & arithmetic progressions: Lemmas 2.1–2.2) | `primorial_le_four_pow`, `lcm_range_le_sixteen_pow`, `lemma_2_2_padicValNat`, `lemma_2_2_dvd` | `EffectiveMahlerTNumbers/Section3HermitePade.lean` |
+| Section 2 (Archimedean dyadic & monic $p$-adic translates: Lemmas 2.3–2.4) | `lemma_2_3`, `padicBinomRoot`, `padicBinomApprox_spec`, `lemma_2_4`, `koksmaWStar_le_mahlerW`, `padicKoksmaWStar_le_padicMahlerW` | `EffectiveMahlerTNumbers/Section2Translates.lean` |
+| Section 3 (Hermite–Padé approximants, Props. 3.3–3.4, Theorem 1.4(i)–(ii)) | `padeTaylorCoeff_eq_zero`, `padeDet_eq_monomial`, `padeQArch_abs_le`, `padeRArch_abs_le`, `padeQPadic_abs_le`, `padeRPadic_norm_le`, `theorem_1_4_arch`, `theorem_1_4_padic` | `EffectiveMahlerTNumbers/Section3HermitePade.lean` |
+| Sections 4–5 (Archimedean epoch-gated tree, Theorem 1.1, Corollary 1.2) | `archTreeData`, `archPhi`, `archRatApprox`, `lemma_4_1_i`, `lemma_4_2_i`, `lemma_4_3_ii`, `lemma_5_1_i`, `proposition_5_2`, `proposition_5_3`, `theorem_1_1_and_cor_1_2` | `EffectiveMahlerTNumbers/Sections4And5RealComplex.lean` |
+| Section 6 ($p$-Adic epoch-gated tree, Theorem 1.3) | `padicTree`, `padicPhi`, `padicA`, `lemma_6_1_i`, `lemma_6_2_ii`, `lemma_6_2_iv_approx`, `lemma_6_3_i`, `proposition_6_4`, `proposition_6_5`, `theorem_1_3` | `EffectiveMahlerTNumbers/Section6Padic.lean` |
+
+## Setup
+
+Install `elan` if `lake` is not already available, then clone and build:
+
+```bash
+git clone https://github.com/princeanand099/effective-mahler-t-numbers-lean4.git
+cd effective-mahler-t-numbers-lean4
+lake exe cache get
+lake build EffectiveMahlerTNumbers Solution
+```
 
 ## Verification
 
 ```bash
 sha256sum -c statement_lock.sha256
-lake build ChallengeDefs Challenge EffectiveMahlerTNumbers Solution
 lake env lean EffectiveMahlerTNumbers/AuditAxioms.lean
-lake comparator --inadvisably-no-sandbox
+lake comparator
 ```
 
-See [PROOF-PATH.md](PROOF-PATH.md) for the module dependency map, [PROGRESS.md](PROGRESS.md) for verification status, and [EXTERNAL-AXIOMS.md](EXTERNAL-AXIOMS.md) for the axiom audit.
+`EffectiveMahlerTNumbers/AuditAxioms.lean` checks axiom dependencies across 9 declarations (`propext`, `Classical.choice`, `Quot.sound`); `lake comparator` checks the standalone challenge statement `EffectiveMahlerTNumbers.theorem_main` in `comparator/Challenge.lean` against `comparator/Solution.lean`.
+
+## Repository Documentation
+
+- [`PROOF-PATH.md`](PROOF-PATH.md): Module dependency structure and proof architecture.
+- [`PROGRESS.md`](PROGRESS.md): Module inventory (6 library modules).
+- [`EXTERNAL-AXIOMS.md`](EXTERNAL-AXIOMS.md): Axiom dependency record.
+- [`ATTRIBUTION.md`](ATTRIBUTION.md) and [`CITATION.cff`](CITATION.cff): References and citation metadata.
+
+## Citation
+
+```bibtex
+@misc{Anand2026MahlerTNumbers,
+  author       = {Prince Anand},
+  title        = {{Effective Constructions of Real, Complex, and $p$-Adic Mahler $T$-Numbers}},
+  howpublished = {\url{https://github.com/princeanand099/effective-mahler-t-numbers-lean4}},
+  month        = {December},
+  year         = {2026}
+}
+```
