@@ -125,69 +125,71 @@ lemma archEta_lt_three_halves {d : ℕ} (hd : 2 ≤ d) : archEta d < 3 / 2 := by
 noncomputable def c2Arch (n d : ℕ) : ℝ :=
   c1Arch n (archM d) * (4 : ℝ) ^ (-(((n : ℝ) + 1) * ((n : ℝ) + 1 / 2)))
 
-lemma c1Arch_pos (n m : ℕ) (hm : 1 ≤ m) : 0 < c1Arch n m := by
+lemma c1Arch_pos (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) : 0 < c1Arch n m := by
   unfold c1Arch
+  have hn' : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   have hf : (0 : ℝ) < (Nat.factorial n : ℝ) := by exact_mod_cast Nat.factorial_pos n
   have hm' : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
   positivity
 
-lemma c1Arch_lt_one (n m : ℕ) (hm : 1 ≤ m) : c1Arch n m < 1 := by
+lemma c1Arch_lt_one (n m : ℕ) (hn : 1 ≤ n) (hm : 1 ≤ m) : c1Arch n m < 1 := by
   unfold c1Arch
+  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   have hf : (1 : ℝ) ≤ (Nat.factorial n : ℝ) := by exact_mod_cast Nat.factorial_pos n
   have hm' : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have h2n : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
-  have hbase : (1 : ℝ) ≤ (2 : ℝ) ^ n * (Nat.factorial n : ℝ) * (m : ℝ) := by
-    have h12 : (1 : ℝ) ≤ (2 : ℝ) ^ n * (Nat.factorial n : ℝ) := by nlinarith
+  have hbase : (1 : ℝ) ≤ 2 * (n : ℝ) * (Nat.factorial n : ℝ) * (m : ℝ) := by
+    have h12 : (1 : ℝ) ≤ 2 * (n : ℝ) * (Nat.factorial n : ℝ) := by nlinarith
     nlinarith
-  have hpow : (1 : ℝ) ≤ ((2 : ℝ) ^ n * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) :=
+  have hpow : (1 : ℝ) ≤ (2 * (n : ℝ) * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) :=
     Real.one_le_rpow hbase (by positivity)
   have hden : (1 : ℝ) < (2 : ℝ) * (Nat.factorial n : ℝ) *
-      ((2 : ℝ) ^ n * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) := by nlinarith
+      (2 * (n : ℝ) * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) := by nlinarith
   exact inv_lt_one_of_one_lt₀ hden
 
-lemma c2Arch_pos (n d : ℕ) : 0 < c2Arch n d := by
+lemma c2Arch_pos (n d : ℕ) (hn : 1 ≤ n) : 0 < c2Arch n d := by
   unfold c2Arch
-  have h1 : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) (by have := archM_ge_two d; omega)
+  have h1 : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) hn (by have := archM_ge_two d; omega)
   positivity
 
-lemma c2Arch_lt_one (n d : ℕ) : c2Arch n d < 1 := by
+lemma c2Arch_lt_one (n d : ℕ) (hn : 1 ≤ n) : c2Arch n d < 1 := by
   unfold c2Arch
-  have h1 : c1Arch n (archM d) < 1 := c1Arch_lt_one n (archM d) (by have := archM_ge_two d; omega)
+  have h1 : c1Arch n (archM d) < 1 := c1Arch_lt_one n (archM d) hn (by have := archM_ge_two d; omega)
   have h2 : (4 : ℝ) ^ (-(((n : ℝ) + 1) * ((n : ℝ) + 1 / 2))) ≤ 1 := by
     calc (4 : ℝ) ^ (-(((n : ℝ) + 1) * ((n : ℝ) + 1 / 2)))
         ≤ (4 : ℝ) ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by nlinarith)
       _ = 1 := Real.rpow_zero _
-  have h1pos : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) (by have := archM_ge_two d; omega)
+  have h1pos : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) hn (by have := archM_ge_two d; omega)
   nlinarith
 
 /-- Explicit computable natural-number upper bound on `(c2Arch n d)⁻¹`. -/
 def c2ArchInvNat (n d : ℕ) : ℕ :=
-  2 * n.factorial * (2 ^ n * n.factorial * archM d) ^ (n + 1) * 2 ^ ((n + 1) * (2 * n + 1))
+  2 * n.factorial * (2 * max 1 n * n.factorial * archM d) ^ (n + 1) * 2 ^ ((n + 1) * (2 * n + 1))
 
 lemma c2ArchInvNat_pos (n d : ℕ) : 1 ≤ c2ArchInvNat n d := by
   unfold c2ArchInvNat
   have hf : 0 < n.factorial := Nat.factorial_pos n
   have hm : 0 < archM d := by have := archM_ge_two d; omega
-  have h1 : 0 < 2 ^ n := Nat.two_pow_pos n
-  have h2 : 0 < 2 ^ n * n.factorial * archM d := Nat.mul_pos (Nat.mul_pos h1 hf) hm
-  have h3 : 0 < (2 ^ n * n.factorial * archM d) ^ (n + 1) := Nat.pow_pos h2
+  have h1 : 0 < 2 * max 1 n := by omega
+  have h2 : 0 < 2 * max 1 n * n.factorial * archM d := Nat.mul_pos (Nat.mul_pos h1 hf) hm
+  have h3 : 0 < (2 * max 1 n * n.factorial * archM d) ^ (n + 1) := Nat.pow_pos h2
   have h4 : 0 < 2 ^ ((n + 1) * (2 * n + 1)) := Nat.two_pow_pos _
   exact Nat.mul_pos (Nat.mul_pos (by omega) h3) h4
 
-lemma c2Arch_inv_le_c2ArchInvNat (n d : ℕ) :
+lemma c2Arch_inv_le_c2ArchInvNat (n d : ℕ) (hn : 1 ≤ n) :
     (c2Arch n d)⁻¹ ≤ (c2ArchInvNat n d : ℝ) := by
   unfold c2Arch c1Arch c2ArchInvNat
+  rw [Nat.max_eq_right hn]
   rw [mul_inv, inv_inv, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 4), inv_inv]
+  have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   have hf : (1 : ℝ) ≤ (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
   have hm : (2 : ℝ) ≤ (archM d : ℝ) := by exact_mod_cast archM_ge_two d
-  have h2n : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
-  have hbase : (1 : ℝ) ≤ (2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ) := by
-    have h12 : (1 : ℝ) ≤ (2 : ℝ) ^ n * (n.factorial : ℝ) := by nlinarith
+  have hbase : (1 : ℝ) ≤ 2 * (n : ℝ) * (n.factorial : ℝ) * (archM d : ℝ) := by
+    have h12 : (1 : ℝ) ≤ 2 * (n : ℝ) * (n.factorial : ℝ) := by nlinarith
     nlinarith
   have hpow1 :
-      ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) ^ ((n : ℝ) + 1 / 2) ≤
-        ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) ^ (n + 1) := by
-    rw [← Real.rpow_natCast ((2 : ℝ) ^ n * (n.factorial : ℝ) * (archM d : ℝ)) (n + 1)]
+      (2 * (n : ℝ) * (n.factorial : ℝ) * (archM d : ℝ)) ^ ((n : ℝ) + 1 / 2) ≤
+        (2 * (n : ℝ) * (n.factorial : ℝ) * (archM d : ℝ)) ^ (n + 1) := by
+    rw [← Real.rpow_natCast (2 * (n : ℝ) * (n.factorial : ℝ) * (archM d : ℝ)) (n + 1)]
     apply Real.rpow_le_rpow_of_exponent_le hbase
     push_cast
     linarith
@@ -219,7 +221,7 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
     (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) ≤
       (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2))) ∧
     (c2Arch n D)⁻¹ < (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2))) := by
-  have hc2_pos : 0 < c2Arch n D := c2Arch_pos n D
+  have hc2_pos : 0 < c2Arch n D := c2Arch_pos n D hn1
   have hτ2_pos : (0 : ℝ) < (τ 2 : ℝ) := by exact_mod_cast (by omega : 0 < τ 2)
   have hD2_pos : (0 : ℝ) < 2 * ((D : ℝ) + 2) := by positivity
   have hn32_pos : (0 : ℝ) < 2 * ((n : ℝ) + 3 / 2) := by positivity
@@ -237,7 +239,7 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
     dsimp only [X, Y]
     rw [div_eq_mul_inv]
     push_cast
-    exact mul_le_mul_of_nonneg_left (c2Arch_inv_le_c2ArchInvNat n D) (by positivity)
+    exact mul_le_mul_of_nonneg_left (c2Arch_inv_le_c2ArchInvNat n D hn1) (by positivity)
   have hexp_ge : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) ≤ (exp : ℝ) := by
     rw [div_le_iff₀ hτ2_pos]
     have hnat : 2 * (D + 2) ≤ exp * τ 2 := by
@@ -301,7 +303,7 @@ def archE1 : ℕ := max 2 (Nat.clog 2 (4 * c2ArchInvNat 1 2))
 lemma archE1_ge_two : 2 ≤ archE1 := le_max_left _ _
 
 lemma archE1_spec : 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 := by
-  have hc2 : (c2Arch 1 2)⁻¹ ≤ (c2ArchInvNat 1 2 : ℝ) := c2Arch_inv_le_c2ArchInvNat 1 2
+  have hc2 : (c2Arch 1 2)⁻¹ ≤ (c2ArchInvNat 1 2 : ℝ) := c2Arch_inv_le_c2ArchInvNat 1 2 le_rfl
   have h0 : 4 / c2Arch 1 2 ≤ ((4 * c2ArchInvNat 1 2 : ℕ) : ℝ) := by
     rw [div_eq_mul_inv]
     push_cast
@@ -2029,7 +2031,7 @@ lemma lemma_5_1_i {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (ε
   have hrpow_anti : ((4 : ℝ) ^ (n + 1) * (polyHeight P : ℝ) * (q : ℝ) ^ n) ^ (-((n : ℝ) + 1 / 2)) ≤
       (polyHeight Q : ℝ) ^ (-((n : ℝ) + 1 / 2)) :=
     Real.rpow_le_rpow_of_nonpos hQH_pos hQH_r (by linarith)
-  have hc1_pos : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) (by have := archM_ge_two d; omega)
+  have hc1_pos : 0 < c1Arch n (archM d) := c1Arch_pos n (archM d) hn (by have := archM_ge_two d; omega)
   have hQ_lb : c1Arch n (archM d) *
       ((4 : ℝ) ^ (n + 1) * (polyHeight P : ℝ) * (q : ℝ) ^ n) ^ (-((n : ℝ) + 1 / 2)) ≤
       (q : ℝ) ^ n * |Polynomial.aeval (archTreeNode τ ε k).val P| :=
@@ -2112,7 +2114,7 @@ lemma lemma_5_1_ii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) (�
     have hbase_pos : 0 < c2Arch n (archEnv τ k).deg / (2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n) *
         ((2 ^ (archTreeNode τ ε k).exp : ℕ) : ℝ) ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2))) *
         ((archTreeNode τ ε k).height : ℝ) ^ (τ (archEnv τ k).deg : ℝ) := by
-      have := c2Arch_pos n (archEnv τ k).deg
+      have := c2Arch_pos n (archEnv τ k).deg hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
       positivity
     have hr := Real.rpow_le_rpow hH_pos.le hH_le (by positivity : (0 : ℝ) ≤ (n : ℝ) + 3 / 2)
@@ -2207,7 +2209,7 @@ lemma lemma_5_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
   have hupper : archB τ ε n k ≤ Hk ^ ((τ d : ℝ) / ((n : ℝ) + 3 / 2)) := by
     unfold archB
     have hfac1 : c2Arch n d / (2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n) ≤ 1 := by
-      have hc2_lt := c2Arch_lt_one n d
+      have hc2_lt := c2Arch_lt_one n d hn
       have hden_ge : (1 : ℝ) ≤ 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n := by
         have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
         have h2n : (1 : ℝ) ≤ (2 : ℝ) ^ n := one_le_pow₀ (by norm_num)
@@ -2222,12 +2224,12 @@ lemma lemma_5_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
         qk ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2))) * Hk ^ (τ d : ℝ) ≤ Hk ^ (τ d : ℝ) := by
       have hprod1 : c2Arch n d / (2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n) *
           qk ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2))) ≤ 1 := by
-        have hc2_pos := c2Arch_pos n d
+        have hc2_pos := c2Arch_pos n d hn
         have h1pos : 0 ≤ c2Arch n d / (2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n) := by positivity
         nlinarith
       simpa using mul_le_mul_of_nonneg_right hprod1 (Real.rpow_nonneg hHk_pos.le (τ d : ℝ))
     have hr := Real.rpow_le_rpow (by
-      have := c2Arch_pos n d
+      have := c2Arch_pos n d hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
       positivity) hinner (inv_nonneg.mpr hn32_pos.le)
     rw [← Real.rpow_mul hHk_pos.le, ← div_eq_mul_inv] at hr
@@ -2336,7 +2338,7 @@ lemma lemma_5_1_iii {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
             Real.rpow_le_rpow (by positivity) hHk_ge_pow (by positivity)
   have hlower : Hk ^ ((τ d : ℝ) / (2 * ((n : ℝ) + 3 / 2))) ≤ archB τ ε n k := by
     unfold archB
-    have hc2_pos := c2Arch_pos n d
+    have hc2_pos := c2Arch_pos n d hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
     have hden_pos : (0 : ℝ) < 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n := by positivity
     have h1 : 1 ≤ c2Arch n d / (2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n) * Hk ^ ((1 / 4 : ℝ) * (τ d : ℝ)) := by
@@ -2556,10 +2558,10 @@ lemma archC_pos {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) {n : 
   have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   positivity
 
-lemma archc_pos {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) {n : ℕ} (_hn : 1 ≤ n) :
+lemma archc_pos {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) {n : ℕ} (hn : 1 ≤ n) :
     0 < archc τ hτ n := by
   unfold archc
-  have hc2 := c2Arch_pos n (n + 1)
+  have hc2 := c2Arch_pos n (n + 1) hn
   have hK1 : (0 : ℝ) < (archK1 τ n : ℝ) := by exact_mod_cast (by have := archK1_pos hτ n; omega : 0 < archK1 τ n)
   have hqHigh : (0 : ℝ) < ((archEnv τ (archK0 τ hτ n)).qHigh : ℝ) := by
     have hinv := lemma_4_1_i hτ (fun _ => false) (archK0 τ hτ n)
@@ -2600,7 +2602,7 @@ theorem proposition_5_3 {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ 
       Real.rpow_le_rpow_of_nonpos hq_pos hq_le (by nlinarith)
     have hH_rpow : H ^ (-archC τ n) ≤ H ^ (-((n : ℝ) + 1 / 2)) :=
       Real.rpow_le_rpow_of_exponent_le hH1 (by linarith)
-    have hc2_pos := c2Arch_pos n (n + 1)
+    have hc2_pos := c2Arch_pos n (n + 1) hn
     calc archc τ hτ n * H ^ (-archC τ n)
         ≤ ((1 / 2 : ℝ) * c2Arch n (n + 1) *
             ((archEnv τ k0).qHigh : ℝ) ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2)))) * H ^ (-archC τ n) := by
@@ -2716,7 +2718,7 @@ theorem proposition_5_3 {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ 
         by_cases hd2_n1 : (archEnv τ k₂).deg = n + 1
         · rw [hd2_n1]
           have hinv_le : H⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hH1
-          simpa using mul_le_mul_of_nonneg_left hinv_le (c2Arch_pos n (n + 1)).le
+          simpa using mul_le_mul_of_nonneg_left hinv_le (c2Arch_pos n (n + 1) hn).le
         · have hd2_ge3 : 3 ≤ (archEnv τ k₂).deg := by omega
           have hgate := (lemma_4_2_iii_env hτ hd2_ge3).2
           have hpred : k₂ - 1 = k₁ := by omega
@@ -2743,15 +2745,15 @@ theorem proposition_5_3 {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ 
               _ ≤ archB τ ε n k₁ := h51iii_1
               _ < H := hB1_lt_H
           have hHinv_lt : H⁻¹ < c2Arch n (archEnv τ k₂).deg := by
-            have := inv_strictAnti₀ (inv_pos.mpr (c2Arch_pos n (archEnv τ k₂).deg)) hinv_lt_H
+            have := inv_strictAnti₀ (inv_pos.mpr (c2Arch_pos n (archEnv τ k₂).deg hn)) hinv_lt_H
             simpa using this
-          have hc2_lt1 : c2Arch n (n + 1) < 1 := c2Arch_lt_one n (n + 1)
+          have hc2_lt1 : c2Arch n (n + 1) < 1 := c2Arch_lt_one n (n + 1) hn
           have : c2Arch n (n + 1) * H⁻¹ ≤ 1 * H⁻¹ :=
             mul_le_mul_of_nonneg_right hc2_lt1.le (inv_nonneg.mpr hH_pos.le)
           linarith
       · rw [hd2_eq]
         have hinv_le : H⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hH1
-        simpa using mul_le_mul_of_nonneg_left hinv_le (c2Arch_pos n (n + 1)).le
+        simpa using mul_le_mul_of_nonneg_left hinv_le (c2Arch_pos n (n + 1) hn).le
     -- Combine hq2_le and hc2_lb into h51i and h51ii
     have hq2_pos : (0 : ℝ) < ((2 ^ (archTreeNode τ ε k₂).exp : ℕ) : ℝ) := by positivity
     have hq2_rpow : ((archK1 τ n : ℝ) * H ^ (2 * ((n : ℝ) + 3 / 2) * (archE τ n : ℝ))) ^
@@ -2774,7 +2776,7 @@ theorem proposition_5_3 {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ 
     calc archc τ hτ n * H ^ (-archC τ n)
         ≤ ((1 / 2 : ℝ) * c2Arch n (n + 1) *
             (archK1 τ n : ℝ) ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2)))) * H ^ (-archC τ n) := by
-          have := c2Arch_pos n (n + 1)
+          have := c2Arch_pos n (n + 1) hn
           unfold archc
           gcongr
           exact min_le_right _ _
@@ -2786,7 +2788,7 @@ theorem proposition_5_3 {τ : ℕ → ℕ} (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ 
       _ ≤ (1 / 2 : ℝ) * (c2Arch n (archEnv τ k₂).deg *
             ((2 ^ (archTreeNode τ ε k₂).exp : ℕ) : ℝ) ^ (-((n : ℝ) * ((n : ℝ) + 3 / 2))) *
             H ^ (-((n : ℝ) + 1 / 2))) := by
-          have := c2Arch_pos n (archEnv τ k₂).deg
+          have := c2Arch_pos n (archEnv τ k₂).deg hn
           rw [← hq2_split]
           gcongr
       _ ≤ (1 / 2 : ℝ) * |Polynomial.aeval (archTreeNode τ ε k₂).val P| :=
