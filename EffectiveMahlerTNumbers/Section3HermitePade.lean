@@ -3114,7 +3114,7 @@ theorem padeRPadic_norm_le {d n h N p v k : ℕ} [Fact p.Prime]
 /-- Archimedean constant `c_1(n, m)` from Theorem 1.4(i). -/
 noncomputable def c1Arch (n m : ℕ) : ℝ :=
   ((2 : ℝ) * (Nat.factorial n : ℝ) *
-    ((2 : ℝ) ^ n * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2))⁻¹
+    (2 * (n : ℝ) * (Nat.factorial n : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2))⁻¹
 
 /-- p-adic constant `c_1^{(p)}(n, v)` from Theorem 1.4(ii). -/
 noncomputable def c1Padic (p n v : ℕ) : ℝ :=
@@ -3603,49 +3603,32 @@ theorem theorem_1_4_arch (d n m : ℕ) (hd : 2 ≤ d) (hn1 : 1 ≤ n) (hnd : n <
     rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_le_div_iff₀ (pow_pos (by linarith) N) (by norm_num)]
     linarith [hAN_ge]
   have hhalf : (1 : ℝ) / 2 ≤ (n.factorial : ℝ) * |L| * (C * (m : ℝ)) ^ (n * N) := by linarith
-  -- Bound (Cm)^(nN) ≤ (A^N)^(n + 1/2) ≤ (2^n * n! * m * H)^(n + 1/2)
+  -- Bound (Cm)^(nN) ≤ (A^N)^(n + 1/2) ≤ (2 * n * n! * m * H)^(n + 1/2)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   have hCm_bound : (C * (m : ℝ)) ^ (n * N) ≤
-      ((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) := by
+      (2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) := by
     have h1 := pade_exponent_rpow_le hC_pos hm (N := N)
-    have h2 : A ^ N ≤ (2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ) * H := by
-      have h2n : 2 * (n : ℝ) ≤ (2 : ℝ) ^ n := by
-        have hnat : 2 * n ≤ 2 ^ n := by
-          clear * - hn1
-          induction n with
-          | zero => omega
-          | succ k ih =>
-            by_cases hk : k = 0
-            · subst hk; norm_num
-            · have := ih (by omega)
-              have h2k : 2 ≤ 2 ^ k := by
-                have := Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) (show 1 ≤ k by omega)
-                simpa using this
-              have : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-              omega
-        exact_mod_cast hnat
+    have h2 : A ^ N ≤ 2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ) * H := by
       calc A ^ N ≤ A * K := hAN_lt.le
         _ ≤ (m : ℝ) * K := mul_le_mul_of_nonneg_right hA_lt_m.le (by positivity)
-        _ = (2 * (n : ℝ)) * ((n.factorial : ℝ) * (m : ℝ) * H) := by dsimp only [K]; ring
-        _ ≤ (2 : ℝ) ^ n * ((n.factorial : ℝ) * (m : ℝ) * H) :=
-            mul_le_mul_of_nonneg_right h2n (by positivity)
-        _ = (2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ) * H := by ring
+        _ = 2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ) * H := by dsimp only [K]; ring
     calc (C * (m : ℝ)) ^ (n * N) ≤ (A ^ N) ^ ((n : ℝ) + 1 / 2) := h1
-      _ ≤ ((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ) * H) ^ ((n : ℝ) + 1 / 2) :=
+      _ ≤ (2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ) * H) ^ ((n : ℝ) + 1 / 2) :=
           Real.rpow_le_rpow (by positivity) h2 (by positivity)
-      _ = ((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) :=
+      _ = (2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) :=
           Real.mul_rpow (by positivity) (by positivity)
   have hden_pos : 0 < (2 : ℝ) * (n.factorial : ℝ) *
-      ((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) := by
+      (2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2) := by
     positivity
   unfold c1Arch
   rw [Real.rpow_neg (by positivity), ← mul_inv, inv_le_iff_one_le_mul₀' hden_pos]
   calc (1 : ℝ) ≤ 2 * ((n.factorial : ℝ) * |L| * (C * (m : ℝ)) ^ (n * N)) := by linarith
     _ = (2 * (n.factorial : ℝ) * (C * (m : ℝ)) ^ (n * N)) * |L| := by ring
     _ ≤ (2 * (n.factorial : ℝ) *
-          (((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2))) * |L| :=
+          ((2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2))) * |L| :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hCm_bound (by positivity)) (abs_nonneg L)
     _ = ((2 : ℝ) * (n.factorial : ℝ) *
-          ((2 : ℝ) ^ n * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2)) * |L| := by
+          (2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ)) ^ ((n : ℝ) + 1 / 2) * H ^ ((n : ℝ) + 1 / 2)) * |L| := by
         ring
 
 /-- **Theorem 1.4(ii) (p-adic linear independence measure)**:
