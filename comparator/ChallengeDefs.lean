@@ -1,5 +1,6 @@
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Computability.Partrec
 import Mathlib.Data.EReal.Basic
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.RingTheory.Polynomial.Content
@@ -9,6 +10,7 @@ import Mathlib.RingTheory.Polynomial.Content
 
 This file contains the standard Mahler and Koksma approximation definitions from Section 1
 of *Effective Constructions of Real, Complex, and p-Adic Mahler T-Numbers* (Prince Anand, 2026),
+together with standard Mathlib Turing-computability predicates for rational-valued functions,
 formulated purely on top of Mathlib.
 -/
 
@@ -83,5 +85,15 @@ def IsRealTNumber (ξ : ℝ) : Prop :=
 def IsPadicTNumber (p : ℕ) [Fact p.Prime] (ξ : ℚ_[p]) : Prop :=
   (∀ n ≥ 1, padicMahlerW p ξ n < ⊤) ∧
   (∀ M : ℝ, ∀ N : ℕ, ∃ n ≥ N, 1 ≤ n ∧ ((M * (n : ℝ) : ℝ) : EReal) ≤ padicMahlerW p ξ n)
+
+/-- A rational-valued function `f : α → ℚ` is Turing-computable if both its reduced numerator
+`α → ℤ` and its reduced denominator `α → ℕ` are Mathlib `Computable`. -/
+def ComputableRat {α : Type*} [Primcodable α] (f : α → ℚ) : Prop :=
+  Computable (fun a => (f a).num) ∧ Computable (fun a => (f a).den)
+
+/-- A binary rational-valued function `f : α → β → ℚ` is Turing-computable if both its reduced
+numerator and its reduced denominator are Mathlib `Computable₂`. -/
+def ComputableRat₂ {α β : Type*} [Primcodable α] [Primcodable β] (f : α → β → ℚ) : Prop :=
+  Computable₂ (fun a b => (f a b).num) ∧ Computable₂ (fun a b => (f a b).den)
 
 end EffectiveMahlerTNumbers
