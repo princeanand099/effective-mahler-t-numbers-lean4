@@ -207,12 +207,118 @@ lemma c2Arch_inv_le_c2ArchInvNat (n d : ℕ) (hn : 1 ≤ n) :
   have h2pow_nonneg : (0 : ℝ) ≤ (2 : ℝ) ^ ((n + 1) * (2 * n + 1)) := by positivity
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow1 hfac_nonneg) h2pow_nonneg
 
-/-- Epoch gating threshold `T(D)` from (4.4), computed via explicit integer upper bounds. -/
+/-- Exact integer inverse square `c_1(n, m)^{-2} = 4 (n!)^2 (2 n n! m)^{2n + 1}` from (1.2). -/
+def c1ArchInvSq (n m : ℕ) : ℕ :=
+  4 * (n.factorial) ^ 2 * (2 * n * n.factorial * m) ^ (2 * n + 1)
+
+/-- Exact integer inverse square `c_2(n, d)^{-2} = c_1(n, m_d)^{-2} * 4^{(n + 1)(2n + 1)}` from (4.3). -/
+def c2ArchInvSq (n d : ℕ) : ℕ :=
+  c1ArchInvSq n (archM d) * 4 ^ ((n + 1) * (2 * n + 1))
+
+lemma c1ArchInvSq_pos {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) : 1 ≤ c1ArchInvSq n m := by
+  unfold c1ArchInvSq
+  have hf : 0 < n.factorial := Nat.factorial_pos n
+  exact Nat.succ_le_of_lt (by positivity)
+
+lemma c2ArchInvSq_pos {n : ℕ} (hn : 1 ≤ n) (d : ℕ) : 1 ≤ c2ArchInvSq n d := by
+  unfold c2ArchInvSq
+  have h1 : 0 < c1ArchInvSq n (archM d) := c1ArchInvSq_pos hn (by have := archM_ge_two d; omega)
+  exact Nat.succ_le_of_lt (by positivity)
+
+lemma c1Arch_inv_sq_eq {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
+    ((c1Arch n m)⁻¹) ^ 2 = (c1ArchInvSq n m : ℝ) := by
+  unfold c1Arch c1ArchInvSq
+  rw [inv_inv, mul_pow]
+  have hbase : (0 : ℝ) ≤ 2 * (n : ℝ) * (n.factorial : ℝ) * (m : ℝ) := by positivity
+  rw [← Real.rpow_natCast (_ ^ _), ← Real.rpow_mul hbase]
+  have hexp : ((n : ℝ) + 1 / 2) * (2 : ℕ) = ((2 * n + 1 : ℕ) : ℝ) := by push_cast; ring
+  rw [hexp, Real.rpow_natCast]
+  push_cast
+  ring
+
+lemma c2Arch_inv_sq_eq {n : ℕ} (hn : 1 ≤ n) (d : ℕ) :
+    ((c2Arch n d)⁻¹) ^ 2 = (c2ArchInvSq n d : ℝ) := by
+  unfold c2Arch c2ArchInvSq
+  rw [mul_inv, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 4), inv_inv, mul_pow,
+    c1Arch_inv_sq_eq hn (by have := archM_ge_two d; omega)]
+  rw [← Real.rpow_natCast ((4 : ℝ) ^ _), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 4)]
+  have hexp : ((n : ℝ) + 1) * ((n : ℝ) + 1 / 2) * (2 : ℕ) = (((n + 1) * (2 * n + 1) : ℕ) : ℝ) := by
+    push_cast; ring
+  rw [hexp, Real.rpow_natCast]
+  push_cast
+  ring
+
+lemma archTTerm_exists {t2 : ℕ} (ht2 : 1 ≤ t2) (D n : ℕ) :
+    ∃ K : ℕ, (4 * D ^ 4 * 4 ^ D * c2ArchInvSq n D) ^ (D + 2) ≤ K ^ t2 :=
+  ⟨(4 * D ^ 4 * 4 ^ D * c2ArchInvSq n D) ^ (D + 2), Nat.le_self_pow (by omega) _⟩
+
+/-- Exact ceiling `⌈(2 D^2 2^D / c_2(n, D))^{2(D + 2) / t_2}⌉` via exact integer powering. -/
+def archTTerm (t2 D n : ℕ) : ℕ :=
+  if ht2 : 1 ≤ t2 then Nat.find (archTTerm_exists ht2 D n) else 2
+
+lemma archTTerm_eq_ceil {t2 D n : ℕ} (ht2 : 1 ≤ t2) (hn : 1 ≤ n) :
+    archTTerm t2 D n =
+      Nat.ceil ((2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D) ^
+        (2 * ((D : ℝ) + 2) / (t2 : ℝ))) := by
+  have hc2_pos : 0 < c2Arch n D := c2Arch_pos n D hn
+  have ht2_pos : (0 : ℝ) < (t2 : ℝ) := by exact_mod_cast (by omega : 0 < t2)
+  set X : ℝ := 2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D
+  have hX_nonneg : 0 ≤ X := by positivity
+  have hX_sq : X ^ 2 = ((4 * D ^ 4 * 4 ^ D * c2ArchInvSq n D : ℕ) : ℝ) := by
+    change (2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D) ^ 2 = _
+    rw [div_eq_mul_inv, mul_pow, c2Arch_inv_sq_eq hn D]
+    push_cast
+    rw [show (4 : ℝ) ^ D = ((2 : ℝ) ^ D) ^ 2 by rw [← pow_mul, mul_comm, pow_mul]; norm_num]
+    ring
+  have hiff : ∀ K : ℕ,
+      (4 * D ^ 4 * 4 ^ D * c2ArchInvSq n D) ^ (D + 2) ≤ K ^ t2 ↔
+        X ^ (2 * ((D : ℝ) + 2) / (t2 : ℝ)) ≤ (K : ℝ) := by
+    intro K
+    rw [← Real.rpow_le_rpow_iff (Real.rpow_nonneg hX_nonneg _) (Nat.cast_nonneg K) ht2_pos,
+      ← Real.rpow_mul hX_nonneg, div_mul_cancel₀ _ ht2_pos.ne',
+      show (2 * ((D : ℝ) + 2)) = ((2 * (D + 2) : ℕ) : ℝ) by push_cast; ring,
+      Real.rpow_natCast, Real.rpow_natCast, pow_mul, hX_sq]
+    exact_mod_cast Iff.rfl
+  unfold archTTerm
+  rw [dif_pos ht2]
+  apply le_antisymm
+  · exact Nat.find_min' _ ((hiff _).mpr (Nat.le_ceil _))
+  · exact Nat.ceil_le.mpr ((hiff _).mp (Nat.find_spec (archTTerm_exists ht2 D n)))
+
+/-- Exact epoch gating threshold `T(D)` from (4.4) (equal to `exactArchT τ D` for `D ≥ 3`, `τ 2 ≥ 1`). -/
 def archT (τ : ℕ → ℕ) (D : ℕ) : ℕ :=
-  let exp := (2 * (D + 2) + τ 2 - 1) / τ 2
-  max 2 ((Finset.Ico 1 D).sup fun n => (2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D) ^ exp)
+  max 2 ((Finset.Ico 1 D).sup (archTTerm (τ 2) D))
 
 lemma two_le_archT (τ : ℕ → ℕ) (D : ℕ) : 2 ≤ archT τ D := le_max_left _ _
+
+lemma archT_eq_exactArchT {τ : ℕ → ℕ} (hτ2 : 1 ≤ τ 2) {D : ℕ} (hD : 3 ≤ D) :
+    archT τ D = exactArchT τ D := by
+  have hc2_eq : ∀ n d, c2Arch n d = exactC2Arch n d := fun _ _ => rfl
+  have hsup : (Finset.Ico 1 D).sup (archTTerm (τ 2) D) = exactArchT τ D := by
+    unfold exactArchT
+    refine Finset.sup_congr rfl fun n hn => ?_
+    simpa [hc2_eq] using archTTerm_eq_ceil hτ2 (Finset.mem_Ico.mp hn).1
+  have hge2 : 2 ≤ exactArchT τ D := by
+    have hmem : 1 ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
+    have hc2_pos : 0 < exactC2Arch 1 D := c2Arch_pos 1 D le_rfl
+    have hc2_lt1 : exactC2Arch 1 D < 1 := c2Arch_lt_one 1 D le_rfl
+    have hD_ge3 : (3 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
+    have h2D_ge1 : (1 : ℝ) ≤ (2 : ℝ) ^ D := one_le_pow₀ (by norm_num)
+    have hbase : (1 : ℝ) < 2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / exactC2Arch 1 D := by
+      rw [one_lt_div hc2_pos]
+      nlinarith
+    have hexp : (0 : ℝ) < 2 * ((D : ℝ) + 2) / (τ 2 : ℝ) := by
+      have : (0 : ℝ) < (τ 2 : ℝ) := by exact_mod_cast (by omega : 0 < τ 2)
+      positivity
+    have hrpow : (1 : ℝ) < (2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / exactC2Arch 1 D) ^
+        (2 * ((D : ℝ) + 2) / (τ 2 : ℝ)) := Real.one_lt_rpow hbase hexp
+    have hceil : 1 < Nat.ceil ((2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / exactC2Arch 1 D) ^
+        (2 * ((D : ℝ) + 2) / (τ 2 : ℝ))) := Nat.lt_ceil.mpr (by simpa using hrpow)
+    exact le_trans (by omega) (Finset.le_sup (f := fun n =>
+      Nat.ceil ((2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / exactC2Arch n D) ^
+        (2 * ((D : ℝ) + 2) / (τ 2 : ℝ)))) hmem)
+  unfold archT
+  rw [hsup, Nat.max_eq_right hge2]
 
 /-- Inequality (4.5) for the epoch gating threshold `T(D)`. -/
 lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤ D) (hn1 : 1 ≤ n) (hnD : n < D) :
@@ -227,56 +333,27 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
   have hn32_pos : (0 : ℝ) < 2 * ((n : ℝ) + 3 / 2) := by positivity
   set X : ℝ := 2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D / c2Arch n D
   have hX_pos : 0 < X := by positivity
-  set exp : ℕ := (2 * (D + 2) + τ 2 - 1) / τ 2
-  set Y : ℕ := 2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D
-  have hY_ge1 : 1 ≤ Y := by
-    have hD2 : 0 < 2 * D ^ 2 := by nlinarith
-    have h2D : 0 < 2 ^ D := Nat.two_pow_pos D
-    have hc : 0 < c2ArchInvNat n D := c2ArchInvNat_pos n D
-    exact Nat.mul_pos (Nat.mul_pos hD2 h2D) hc
-  have hY1 : (1 : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hY_ge1
-  have hX_le_Y : X ≤ (Y : ℝ) := by
-    dsimp only [X, Y]
-    rw [div_eq_mul_inv]
-    push_cast
-    exact mul_le_mul_of_nonneg_left (c2Arch_inv_le_c2ArchInvNat n D hn1) (by positivity)
-  have hexp_ge : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) ≤ (exp : ℝ) := by
-    rw [div_le_iff₀ hτ2_pos]
-    have hnat : 2 * (D + 2) ≤ exp * τ 2 := by
-      have hdiv := Nat.div_add_mod (2 * (D + 2) + τ 2 - 1) (τ 2)
-      have hmod := Nat.mod_lt (2 * (D + 2) + τ 2 - 1) (by omega : 0 < τ 2)
-      have hcomm : exp * τ 2 = τ 2 * exp := Nat.mul_comm _ _
-      dsimp only [exp] at hcomm ⊢
-      omega
-    exact_mod_cast hnat
-  have hmem : n ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨hn1, hnD⟩
-  have hpow_le_T : Y ^ exp ≤ archT τ D := by
-    unfold archT
-    exact le_trans (Finset.le_sup (f := fun n => (2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D) ^ exp) hmem)
-      (le_max_right _ _)
+  have hterm_le : archTTerm (τ 2) D n ≤ archT τ D :=
+    le_trans (Finset.le_sup (f := archTTerm (τ 2) D) (Finset.mem_Ico.mpr ⟨hn1, hnD⟩)) (le_max_right _ _)
   have hT_ge : X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (archT τ D : ℝ) := by
-    calc X ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))
-        ≤ (Y : ℝ) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) :=
-          Real.rpow_le_rpow hX_pos.le hX_le_Y (by positivity)
-      _ ≤ (Y : ℝ) ^ (exp : ℝ) := Real.rpow_le_rpow_of_exponent_le hY1 hexp_ge
-      _ = ((Y ^ exp : ℕ) : ℝ) := by rw [Real.rpow_natCast]; push_cast; rfl
-      _ ≤ (archT τ D : ℝ) := by exact_mod_cast hpow_le_T
+    rw [archTTerm_eq_ceil (by omega) hn1] at hterm_le
+    exact le_trans (Nat.le_ceil _) (Nat.cast_le.mpr hterm_le)
   have h1 : X ≤ (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) := by
-    have hr := Real.rpow_le_rpow (Real.rpow_nonneg hX_pos.le _) hT_ge (div_pos hτ2_pos hD2_pos).le
-    rw [← Real.rpow_mul hX_pos.le] at hr
-    have hmul : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) * ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) = 1 := by
-      field_simp
-    rw [hmul, Real.rpow_one] at hr
-    exact hr
+    have hpow := Real.rpow_le_rpow (Real.rpow_nonneg hX_pos.le _) hT_ge (div_nonneg hτ2_pos.le hD2_pos.le)
+    rw [← Real.rpow_mul hX_pos.le] at hpow
+    have hmul : 2 * ((D : ℝ) + 2) / (τ 2 : ℝ) * ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) = 1 := by field_simp
+    rwa [hmul, Real.rpow_one] at hpow
   have hnum_le : 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n ≤ 2 * (D : ℝ) ^ 2 * (2 : ℝ) ^ D := by
     have hnD_r : (n : ℝ) ≤ (D : ℝ) := by exact_mod_cast hnD.le
-    have hpow : (2 : ℝ) ^ n ≤ (2 : ℝ) ^ D := pow_le_pow_right₀ (by norm_num) hnD.le
     have hsq : (n : ℝ) ^ 2 ≤ (D : ℝ) ^ 2 := by nlinarith
-    exact mul_le_mul (by linarith) hpow (by positivity) (by positivity)
+    have h2 : (2 : ℝ) ^ n ≤ (2 : ℝ) ^ D := pow_le_pow_right₀ (by norm_num) hnD.le
+    have h2n_pos : (0 : ℝ) ≤ (2 : ℝ) ^ n := by positivity
+    nlinarith
   have hpart1 : 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n / c2Arch n D ≤
       (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) :=
     le_trans (div_le_div_of_nonneg_right hnum_le hc2_pos.le) h1
-  have hT1 : (1 : ℝ) ≤ (archT τ D : ℝ) := by exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (two_le_archT τ D)
+  have hT1 : (1 : ℝ) ≤ (archT τ D : ℝ) :=
+    by exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (two_le_archT τ D)
   have hexp_le : (τ 2 : ℝ) / (2 * ((D : ℝ) + 2)) ≤ (τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2)) := by
     apply div_le_div_of_nonneg_left hτ2_pos.le hn32_pos
     have : (n : ℝ) + 1 ≤ (D : ℝ) := by exact_mod_cast hnD
@@ -285,40 +362,53 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
       (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2))) :=
     Real.rpow_le_rpow_of_exponent_le hT1 hexp_le
   have hpart3 : (c2Arch n D)⁻¹ < (archT τ D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2))) := by
-    have hgt1 : (1 : ℝ) < 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n := by
-      have hn1_r : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-      have h2n : (2 : ℝ) ≤ (2 : ℝ) ^ n := by
-        calc (2 : ℝ) = (2 : ℝ) ^ 1 := (pow_one 2).symm
-          _ ≤ (2 : ℝ) ^ n := pow_le_pow_right₀ (by norm_num) hn1
-      nlinarith
+    have hn1_r : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
+    have h2n : (2 : ℝ) ≤ (2 : ℝ) ^ n := by
+      calc (2 : ℝ) = (2 : ℝ) ^ 1 := (pow_one 2).symm
+        _ ≤ (2 : ℝ) ^ n := pow_le_pow_right₀ (by norm_num) hn1
+    have hgt1 : (1 : ℝ) < 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n := by nlinarith
     have hlt : (c2Arch n D)⁻¹ < 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ n / c2Arch n D := by
       rw [inv_eq_one_div]
       exact div_lt_div_of_pos_right hgt1 hc2_pos
     exact lt_of_lt_of_le hlt (le_trans hpart1 hpart2)
   exact ⟨hpart1, hpart2, hpart3⟩
 
-/-- Starting dyadic exponent `e_1 ≥ 2` from Section 4.1. -/
-def archE1 : ℕ := max 2 (Nat.clog 2 (4 * c2ArchInvNat 1 2))
-
-lemma archE1_ge_two : 2 ≤ archE1 := le_max_left _ _
-
-lemma archE1_spec : 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 := by
-  have hc2 : (c2Arch 1 2)⁻¹ ≤ (c2ArchInvNat 1 2 : ℝ) := c2Arch_inv_le_c2ArchInvNat 1 2 le_rfl
-  have h0 : 4 / c2Arch 1 2 ≤ ((4 * c2ArchInvNat 1 2 : ℕ) : ℝ) := by
-    rw [div_eq_mul_inv]
-    push_cast
-    linarith
-  have h1 : 4 * c2ArchInvNat 1 2 ≤ 2 ^ archE1 :=
-    le_trans (Nat.le_pow_clog (by norm_num) _) (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _))
-  have h2 : 2 ^ archE1 ≤ archM 2 * (2 ^ archE1) ^ 2 := by
-    have hq1 : 1 ≤ 2 ^ archE1 := Nat.one_le_pow _ _ (by norm_num)
-    have hm2 : 2 ≤ archM 2 := archM_ge_two 2
-    nlinarith
-  have h3 : archM 2 * (2 ^ archE1) ^ 2 ≤ (archM 2 * (2 ^ archE1) ^ 2) ^ 4 :=
+lemma archE1_exists : ∃ e : ℕ, 2 ≤ e ∧ 16 * c2ArchInvSq 1 2 ≤ (archM 2 * (2 ^ e) ^ 2) ^ 8 := by
+  refine ⟨16 * c2ArchInvSq 1 2 + 2, by omega, ?_⟩
+  set N := 16 * c2ArchInvSq 1 2
+  have h1 : N < 2 ^ (N + 2) := lt_trans (by omega) Nat.lt_two_pow_self
+  have h2 : 2 ^ (N + 2) ≤ (2 ^ (N + 2)) ^ 2 := Nat.le_self_pow (by norm_num) _
+  have h3 : (2 ^ (N + 2)) ^ 2 ≤ archM 2 * (2 ^ (N + 2)) ^ 2 :=
+    Nat.le_mul_of_pos_left _ (by have := archM_ge_two 2; omega)
+  have h4 : archM 2 * (2 ^ (N + 2)) ^ 2 ≤ (archM 2 * (2 ^ (N + 2)) ^ 2) ^ 8 :=
     Nat.le_self_pow (by norm_num) _
-  have h4 : ((4 * c2ArchInvNat 1 2 : ℕ) : ℝ) ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 := by
-    exact_mod_cast le_trans h1 (le_trans h2 h3)
-  linarith
+  exact le_trans (le_of_lt h1) (le_trans h2 (le_trans h3 h4))
+
+/-- Exact least starting dyadic exponent `e_1 ≥ 2` from Section 4.1. -/
+def archE1 : ℕ := Nat.find archE1_exists
+
+lemma archE1_pred_iff (e : ℕ) :
+    16 * c2ArchInvSq 1 2 ≤ (archM 2 * (2 ^ e) ^ 2) ^ 8 ↔
+      4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ e) ^ 2 : ℕ) : ℝ) ^ 4 := by
+  have hc2_pos : 0 < c2Arch 1 2 := c2Arch_pos 1 2 le_rfl
+  symm
+  rw [← sq_le_sq₀ (by positivity) (by positivity), div_eq_mul_inv, mul_pow,
+    c2Arch_inv_sq_eq le_rfl 2, ← pow_mul]
+  norm_num
+  exact_mod_cast Iff.rfl
+
+lemma archE1_ge_two : 2 ≤ archE1 := (Nat.find_spec archE1_exists).1
+
+lemma archE1_spec : 4 / c2Arch 1 2 ≤ ((archM 2 * (2 ^ archE1) ^ 2 : ℕ) : ℝ) ^ 4 :=
+  (archE1_pred_iff archE1).mp (Nat.find_spec archE1_exists).2
+
+lemma archE1_eq_exactArchE1 : archE1 = exactArchE1 := by
+  have hne : { e : ℕ | 2 ≤ e ∧ 4 / exactC2Arch 1 2 ≤ ((exactArchM 2 * (2 ^ e) ^ 2 : ℕ) : ℝ) ^ 4 }.Nonempty :=
+    ⟨archE1, archE1_ge_two, archE1_spec⟩
+  apply le_antisymm
+  · have hmem := Nat.sInf_mem hne
+    exact Nat.find_min' archE1_exists ⟨hmem.1, (archE1_pred_iff _).mpr hmem.2⟩
+  · exact Nat.sInf_le ⟨archE1_ge_two, archE1_spec⟩
 
 attribute [irreducible] archE1
 
