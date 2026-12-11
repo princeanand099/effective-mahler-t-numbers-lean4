@@ -928,33 +928,64 @@ theorem computable_c2PadicInvNat (p : ℕ) [Fact p.Prime] :
   exact (Primrec.nat_mul.to_comp).comp
     ((Primrec.nat_mul.to_comp).comp hfac hpow1) hpow2
 
-theorem computable_padicTRaw {τ : ℕ → ℕ} (p : ℕ) [Fact p.Prime] :
-    Computable (padicTRaw τ p) := by
-  unfold padicTRaw
-  have hinner : Computable₂ (fun D n : ℕ =>
-      (2 * c2PadicInvNat p n D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2)) := by
-    have hbase : Computable (fun x : ℕ × ℕ => 2 * c2PadicInvNat p x.2 x.1) :=
-      (Primrec.nat_mul.to_comp).comp (Computable.const 2)
-        ((computable_c2PadicInvNat p).comp Computable.snd Computable.fst)
-    have hexp : Computable (fun x : ℕ × ℕ => (2 * (x.1 + 2) + τ 2 - 1) / τ 2) :=
-      (Primrec.nat_div.to_comp).comp
-        ((Primrec.nat_sub.to_comp).comp
-          ((Primrec.nat_add.to_comp).comp
-            ((Primrec.nat_mul.to_comp).comp (Computable.const 2)
-              ((Primrec.nat_add.to_comp).comp Computable.fst (Computable.const 2)))
-            (Computable.const (τ 2)))
-          (Computable.const 1))
-        (Computable.const (τ 2))
-    exact (primrec_nat_pow.to_comp).comp hbase hexp
-  exact (primrec_nat_max.to_comp).comp (Computable.const 2)
-    (computable_sup_Ico hinner (Computable.const 1) Computable.id)
+theorem computable_c1PadicInvSq (p : ℕ) [Fact p.Prime] :
+    Computable₂ (c1PadicInvSq p) := by
+  unfold c1PadicInvSq
+  have hn1 : Computable (fun x : ℕ × ℕ => x.1 + 1) :=
+    (Primrec.nat_add.to_comp).comp Computable.fst (Computable.const 1)
+  have hfac : Computable (fun x : ℕ × ℕ => (x.1 + 1).factorial) :=
+    (primrec_nat_factorial.to_comp).comp hn1
+  have hpv : Computable (fun x : ℕ × ℕ => p ^ x.2) :=
+    (primrec_nat_pow.to_comp).comp (Computable.const p) Computable.snd
+  exact (Primrec.nat_mul.to_comp).comp
+    ((primrec_nat_pow.to_comp).comp hfac (Computable.const 2))
+    ((primrec_nat_pow.to_comp).comp
+      ((Primrec.nat_mul.to_comp).comp
+        ((Primrec.nat_mul.to_comp).comp (Computable.const 2) hfac) hpv)
+      ((Primrec.succ.to_comp).comp ((Primrec.nat_mul.to_comp).comp (Computable.const 2) Computable.fst)))
+
+theorem computable_c2PadicInvSq (p : ℕ) [Fact p.Prime] :
+    Computable₂ (c2PadicInvSq p) := by
+  unfold c2PadicInvSq
+  have hc1 := (computable_c1PadicInvSq p).comp Computable.fst
+    ((computable_padicV p).comp Computable.snd)
+  have h2 : Computable (fun x : ℕ × ℕ => 2 ^ ((x.1 + 1) * (2 * x.1 + 3))) :=
+    (primrec_nat_pow.to_comp).comp (Computable.const 2)
+    ((Primrec.nat_mul.to_comp).comp
+      ((Primrec.succ.to_comp).comp Computable.fst)
+      ((Primrec.nat_add.to_comp).comp
+        ((Primrec.nat_mul.to_comp).comp (Computable.const 2) Computable.fst)
+        (Computable.const 3)))
+  exact (Primrec.nat_mul.to_comp).comp hc1 h2
 
 theorem computable_padicT {τ : ℕ → ℕ} (p : ℕ) [Fact p.Prime] :
     Computable (padicT τ p) := by
   unfold padicT
+  let t2 : ℕ := τ 2
+  let P : (ℕ × ℕ) → ℕ → Prop := fun x K =>
+    (4 * c2PadicInvSq p x.2 x.1) ^ (x.1 + 2) ≤ K ^ (max 1 t2)
+  have hex : ∀ x, ∃ K, P x K := fun x => padicTTerm_exists (le_max_left 1 t2) p x.1 x.2
+  have hP : Computable₂ (fun x K => decide (P x K)) := by
+    have hD : Computable (fun a : (ℕ × ℕ) × ℕ => a.1.1) := Computable.fst.comp Computable.fst
+    have hn : Computable (fun a : (ℕ × ℕ) × ℕ => a.1.2) := Computable.snd.comp Computable.fst
+    have hc2 : Computable (fun a : (ℕ × ℕ) × ℕ => c2PadicInvSq p a.1.2 a.1.1) :=
+      ((computable_c2PadicInvSq p).comp hn hD).of_eq fun _ => rfl
+    have hlhs := (primrec_nat_pow.to_comp).comp
+      ((Primrec.nat_mul.to_comp).comp (Computable.const 4) hc2)
+      ((Primrec.nat_add.to_comp).comp hD (Computable.const 2))
+    have hrhs : Computable (fun a : (ℕ × ℕ) × ℕ => a.2 ^ (max 1 t2)) :=
+      (primrec_nat_pow.to_comp).comp Computable.snd (Computable.const (max 1 t2))
+    exact computable_nat_le hlhs hrhs
+  have hinner : Computable₂ (fun D n => padicTTerm t2 p D n) := by
+    by_cases h : 1 ≤ t2
+    · refine (computable_nat_find hP hex).of_eq fun x => ?_
+      dsimp only
+      unfold padicTTerm
+      rw [dif_pos h]
+      exact Nat.find_congr' fun {K} => by simp [P, Nat.max_eq_right h]
+    · exact (Computable.const 2).of_eq fun x => by dsimp only; unfold padicTTerm; rw [dif_neg h]
   exact (primrec_nat_max.to_comp).comp (Computable.const 2)
-    (computable_sup_Icc ((computable_padicTRaw (τ := τ) p).comp Computable.snd)
-      (Computable.const 3) Computable.id)
+    (computable_sup_Ico hinner (Computable.const 1) Computable.id)
 
 /-! ### Computability of `padicEpoch` (6-Tuple State) -/
 
@@ -1886,71 +1917,155 @@ private lemma computable_c2PadicInvNatU :
         ((Primrec.nat_add.to_comp).comp hn (Computable.const 2)))
   exact (Primrec.nat_mul.to_comp).comp ((Primrec.nat_mul.to_comp).comp hfac hpow1) hpow2
 
-private def padicTRawU (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
-  max 2 ((Finset.Ico 1 D).sup (fun n => (2 * c2PadicInvNatU p n D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2)))
+def c2PadicInvSqU (p n d : ℕ) : ℕ :=
+  c1PadicInvSq p n (padicVU p d) * 2 ^ ((n + 1) * (2 * n + 3))
 
-private lemma padicTRawU_eq (τ : ℕ → ℕ) {p : ℕ} (hp : p.Prime) (D : ℕ) :
-    padicTRawU τ p D = padicTRaw τ p D := by
-  unfold padicTRawU padicTRaw
-  congr 1
-  exact Finset.sup_congr rfl fun n _ => by rw [c2PadicInvNatU_eq hp n D]
+lemma c2PadicInvSqU_eq {p : ℕ} (hp : p.Prime) (n d : ℕ) :
+    c2PadicInvSqU p n d = c2PadicInvSq p n d := by
+  unfold c2PadicInvSqU c2PadicInvSq
+  rw [padicVU_eq hp d]
 
-private lemma computable_padicTRawU (τ : ℕ → ℕ) : Computable₂ (padicTRawU τ) := by
-  unfold padicTRawU
-  have hinner : Computable₂ (fun (x : ℕ × ℕ) (n : ℕ) =>
-      (2 * c2PadicInvNatU x.1 n x.2) ^ ((2 * (x.2 + 2) + τ 2 - 1) / τ 2)) := by
-    have hc2arg : Computable (fun a : (ℕ × ℕ) × ℕ => (a.1.1, a.2, a.1.2)) :=
-      (Computable.fst.comp Computable.fst).pair
-        (Computable.snd.pair (Computable.snd.comp Computable.fst))
-    have hc2val : Computable (fun a : (ℕ × ℕ) × ℕ => c2PadicInvNatU a.1.1 a.2 a.1.2) :=
-      (computable_c2PadicInvNatU.comp hc2arg).of_eq fun _ => rfl
-    have hbase : Computable (fun a : (ℕ × ℕ) × ℕ => 2 * c2PadicInvNatU a.1.1 a.2 a.1.2) :=
-      (Primrec.nat_mul.to_comp).comp (Computable.const 2) hc2val
-    have hexp : Computable (fun a : (ℕ × ℕ) × ℕ => (2 * (a.1.2 + 2) + τ 2 - 1) / τ 2) :=
-      (Primrec.nat_div.to_comp).comp
-        ((Primrec.nat_sub.to_comp).comp
-          ((Primrec.nat_add.to_comp).comp
-            ((Primrec.nat_mul.to_comp).comp (Computable.const 2)
-              ((Primrec.nat_add.to_comp).comp (Computable.snd.comp Computable.fst) (Computable.const 2)))
-            (Computable.const (τ 2)))
-          (Computable.const 1))
-        (Computable.const (τ 2))
-    exact (primrec_nat_pow.to_comp).comp hbase hexp
+lemma computable_c2PadicInvSqU :
+    Computable (fun x : ℕ × ℕ × ℕ => c2PadicInvSqU x.1 x.2.1 x.2.2) := by
+  unfold c2PadicInvSqU c1PadicInvSq
+  have hp : Computable (fun x : ℕ × ℕ × ℕ => x.1) := Computable.fst
+  have hn : Computable (fun x : ℕ × ℕ × ℕ => x.2.1) := Computable.fst.comp Computable.snd
+  have hd : Computable (fun x : ℕ × ℕ × ℕ => x.2.2) := Computable.snd.comp Computable.snd
+  have hn1 : Computable (fun x : ℕ × ℕ × ℕ => x.2.1 + 1) :=
+    (Primrec.succ.to_comp).comp hn
+  have hfac : Computable (fun x : ℕ × ℕ × ℕ => (x.2.1 + 1).factorial) :=
+    (primrec_nat_factorial.to_comp).comp hn1
+  have hv : Computable (fun x : ℕ × ℕ × ℕ => padicVU x.1 x.2.2) :=
+    computable_padicVU.comp hp hd
+  have hpv : Computable (fun x : ℕ × ℕ × ℕ => x.1 ^ padicVU x.1 x.2.2) :=
+    (primrec_nat_pow.to_comp).comp hp hv
+  have h2n1 : Computable (fun x : ℕ × ℕ × ℕ => 2 * x.2.1 + 1) :=
+    (Primrec.succ.to_comp).comp ((Primrec.nat_mul.to_comp).comp (Computable.const 2) hn)
+  have h2n3 : Computable (fun x : ℕ × ℕ × ℕ => 2 * x.2.1 + 3) :=
+    (Primrec.nat_add.to_comp).comp ((Primrec.nat_mul.to_comp).comp (Computable.const 2) hn)
+      (Computable.const 3)
+  have hc1 := (Primrec.nat_mul.to_comp).comp
+    ((primrec_nat_pow.to_comp).comp hfac (Computable.const 2))
+    ((primrec_nat_pow.to_comp).comp
+      ((Primrec.nat_mul.to_comp).comp ((Primrec.nat_mul.to_comp).comp (Computable.const 2) hfac) hpv)
+      h2n1)
+  have h2 := (primrec_nat_pow.to_comp).comp (Computable.const 2)
+    ((Primrec.nat_mul.to_comp).comp hn1 h2n3)
+  exact (Primrec.nat_mul.to_comp).comp hc1 h2
+
+private lemma padicTTermU_exists {t2 : ℕ} (ht2 : 1 ≤ t2) (p D n : ℕ) :
+    ∃ K : ℕ, (4 * c2PadicInvSqU p n D) ^ (D + 2) ≤ K ^ t2 :=
+  ⟨(4 * c2PadicInvSqU p n D) ^ (D + 2), Nat.le_self_pow (by omega) _⟩
+
+def padicTTermU (t2 p D n : ℕ) : ℕ :=
+  if ht2 : 1 ≤ t2 then Nat.find (padicTTermU_exists ht2 p D n) else 2
+
+lemma padicTTermU_eq (t2 : ℕ) {p : ℕ} (hp : p.Prime) (D n : ℕ) :
+    padicTTermU t2 p D n = padicTTerm t2 p D n := by
+  unfold padicTTermU padicTTerm
+  by_cases h : 1 ≤ t2
+  · simp only [h, ↓reduceDIte]
+    exact Nat.find_congr' fun {K} => by rw [c2PadicInvSqU_eq hp n D]
+  · simp [h]
+
+lemma computable_padicTTermU :
+    Computable (fun x : (ℕ × ℕ × ℕ) × ℕ => padicTTermU x.1.1 x.1.2.1 x.1.2.2 x.2) := by
+  let In := (ℕ × ℕ × ℕ) × ℕ
+  let P : In → ℕ → Prop := fun x K =>
+    (4 * c2PadicInvSqU x.1.2.1 x.2 x.1.2.2) ^ (x.1.2.2 + 2) ≤ K ^ (max 1 x.1.1)
+  have hex : ∀ x, ∃ K, P x K := fun x => padicTTermU_exists (le_max_left 1 x.1.1) x.1.2.1 x.1.2.2 x.2
+  have hP : Computable₂ (fun x K => decide (P x K)) := by
+    have ht2 : Computable (fun a : In × ℕ => max 1 a.1.1.1) :=
+      (primrec_nat_max.to_comp).comp (Computable.const 1)
+        (Computable.fst.comp (Computable.fst.comp Computable.fst))
+    have hp : Computable (fun a : In × ℕ => a.1.1.2.1) :=
+      Computable.fst.comp (Computable.snd.comp (Computable.fst.comp Computable.fst))
+    have hD : Computable (fun a : In × ℕ => a.1.1.2.2) :=
+      Computable.snd.comp (Computable.snd.comp (Computable.fst.comp Computable.fst))
+    have hn : Computable (fun a : In × ℕ => a.1.2) :=
+      Computable.snd.comp Computable.fst
+    have hc2 : Computable (fun a : In × ℕ => c2PadicInvSqU a.1.1.2.1 a.1.2 a.1.1.2.2) :=
+      (computable_c2PadicInvSqU.comp (hp.pair (hn.pair hD))).of_eq fun _ => rfl
+    have hlhs := (primrec_nat_pow.to_comp).comp
+      ((Primrec.nat_mul.to_comp).comp (Computable.const 4) hc2)
+      ((Primrec.nat_add.to_comp).comp hD (Computable.const 2))
+    have hrhs := (primrec_nat_pow.to_comp).comp Computable.snd ht2
+    exact computable_nat_le hlhs hrhs
+  have hfind := computable_nat_find hP hex
+  have hcond : Computable (fun x : In => decide (1 ≤ x.1.1)) :=
+    computable_nat_le (Computable.const 1) (Computable.fst.comp Computable.fst)
+  refine (computable_ite hcond hfind (Computable.const 2)).of_eq fun x => ?_
+  unfold padicTTermU
+  by_cases h : 1 ≤ x.1.1
+  · simp only [h, ↓reduceIte, ↓reduceDIte]
+    exact Nat.find_congr' fun {K} => by simp [P, Nat.max_eq_right h]
+  · simp [h]
+
+def padicTU3 (t2 p D : ℕ) : ℕ :=
+  max 2 ((Finset.Ico 1 D).sup (padicTTermU t2 p D))
+
+lemma computable_padicTU3 :
+    Computable (fun x : ℕ × ℕ × ℕ => padicTU3 x.1 x.2.1 x.2.2) := by
+  unfold padicTU3
   exact (primrec_nat_max.to_comp).comp (Computable.const 2)
-    (computable_sup_Ico hinner (Computable.const 1) Computable.snd)
+    (computable_sup_Ico computable_padicTTermU (Computable.const 1)
+      (Computable.snd.comp Computable.snd))
 
 private def padicTU (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
-  max 2 ((Finset.Icc 3 D).sup (fun j => padicTRawU τ p j))
+  padicTU3 (τ 2) p D
 
 private lemma padicTU_eq (τ : ℕ → ℕ) {p : ℕ} (hp : p.Prime) (D : ℕ) :
     padicTU τ p D = padicT τ p D := by
-  unfold padicTU padicT
+  unfold padicTU padicTU3 padicT
   congr 1
-  exact Finset.sup_congr rfl fun j _ => padicTRawU_eq τ hp j
+  exact Finset.sup_congr rfl fun n _ => padicTTermU_eq (τ 2) hp D n
 
 private lemma computable_padicTU (τ : ℕ → ℕ) : Computable₂ (padicTU τ) := by
-  unfold padicTU
-  exact (primrec_nat_max.to_comp).comp (Computable.const 2)
-    (computable_sup_Icc
-      ((computable_padicTRawU τ).comp (Computable.fst.comp Computable.fst) Computable.snd)
-      (Computable.const 3) Computable.snd)
+  have harg : Computable (fun x : ℕ × ℕ => (τ 2, x.1, x.2)) :=
+    (Computable.const (τ 2)).pair Computable.id
+  exact (computable_padicTU3.comp harg).of_eq fun _ => rfl
 
-private def padicE1U (p : ℕ) : ℕ :=
-  max 1 (Nat.clog p (2 * c2PadicInvNatU p 1 2))
+private lemma padicE1U_exists {p : ℕ} (hp : 2 ≤ p) :
+    ∃ e : ℕ, 1 ≤ e ∧ 4 * c2PadicInvSqU p 1 2 ≤ p ^ (16 * e) := by
+  refine ⟨4 * c2PadicInvSqU p 1 2 + 1, by omega, ?_⟩
+  set N := 4 * c2PadicInvSqU p 1 2
+  have h1 : N < 2 ^ (N + 1) := lt_trans (by omega) Nat.lt_two_pow_self
+  have h2 : 2 ^ (N + 1) ≤ p ^ (N + 1) := Nat.pow_le_pow_left hp _
+  have h3 : p ^ (N + 1) ≤ p ^ (16 * (N + 1)) := Nat.pow_le_pow_right (by omega) (by omega)
+  omega
 
-private lemma padicE1U_eq {p : ℕ} (hp : p.Prime) : padicE1U p = padicE1 p := by
+def padicE1U (p : ℕ) : ℕ :=
+  if hp : 2 ≤ p then Nat.find (padicE1U_exists hp) else 1
+
+lemma padicE1U_eq {p : ℕ} (hp : p.Prime) : padicE1U p = padicE1 p := by
   unfold padicE1U padicE1
-  rw [c2PadicInvNatU_eq hp 1 2]
+  rw [dif_pos hp.two_le, dif_pos hp.two_le]
+  exact Nat.find_congr' fun {e} => by rw [c2PadicInvSqU_eq hp 1 2]
 
-private lemma computable_padicE1U : Computable padicE1U := by
+lemma computable_padicE1U : Computable padicE1U := by
+  let P : ℕ → ℕ → Prop := fun p e =>
+    1 ≤ e ∧ 4 * c2PadicInvSqU (max 2 p) 1 2 ≤ (max 2 p) ^ (16 * e)
+  have hex : ∀ p, ∃ e, P p e := fun p => padicE1U_exists (le_max_left 2 p)
+  have hP : Computable₂ (fun p e => decide (P p e)) := by
+    have hp : Computable (fun a : ℕ × ℕ => max 2 a.1) :=
+      (primrec_nat_max.to_comp).comp (Computable.const 2) Computable.fst
+    have hc2 : Computable (fun a : ℕ × ℕ => c2PadicInvSqU (max 2 a.1) 1 2) :=
+      (computable_c2PadicInvSqU.comp (hp.pair (Computable.const (1, 2)))).of_eq fun _ => rfl
+    have hc1 : Computable (fun a : ℕ × ℕ => decide (1 ≤ a.2)) :=
+      computable_nat_le (Computable.const 1) Computable.snd
+    have hc2le := computable_nat_le
+      ((Primrec.nat_mul.to_comp).comp (Computable.const 4) hc2)
+      ((primrec_nat_pow.to_comp).comp hp
+        ((Primrec.nat_mul.to_comp).comp (Computable.const 16) Computable.snd))
+    exact (Primrec.and.to_comp.comp hc1 hc2le).of_eq fun a => by simp [P]
+  have hfind := computable_nat_find hP hex
+  refine (computable_ite (computable_nat_le (Computable.const 2) Computable.id)
+    hfind (Computable.const 1)).of_eq fun p => ?_
   unfold padicE1U
-  have hc2arg : Computable (fun p : ℕ => (p, 1, 2)) :=
-    Computable.id.pair (Computable.const (1, 2))
-  have hc2 : Computable (fun p : ℕ => c2PadicInvNatU p 1 2) :=
-    (computable_c2PadicInvNatU.comp hc2arg).of_eq fun _ => rfl
-  exact (primrec_nat_max.to_comp).comp (Computable.const 1)
-    ((primrec_nat_clog.to_comp).comp Computable.id
-      ((Primrec.nat_mul.to_comp).comp (Computable.const 2) hc2))
+  by_cases h : 2 ≤ p
+  · simp only [id, h, ↓reduceIte, ↓reduceDIte]
+    exact Nat.find_congr' fun {e} => by simp [P, Nat.max_eq_right h]
+  · simp [id, h]
 
 private def padicEpochTupleInitU (p : ℕ) : EpochTuple :=
   let q1 := p ^ padicE1U p
@@ -2626,5 +2741,63 @@ theorem theorem_1_3_computable_uniform (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 
       have hcoe : ((M * (n : ℝ) : ℝ) : EReal) ≤ ((τ n - 1 : ℕ) : EReal) := by
         exact_mod_cast hMn_le
       exact le_trans hcoe (le_trans hw.1 hw.2)
+
+
+/-! ### Reusable Computability Aliases for Uniform-in-`τ` Export -/
+
+def padicU_VU := padicVU
+def padicU_KU := padicKU
+def padicU_UU := padicUU
+lemma padicU_VU_eq {p : ℕ} (hp : p.Prime) (d : ℕ) : padicU_VU p d = padicV p d := padicVU_eq hp d
+lemma padicU_KU_eq {p : ℕ} (hp : p.Prime) (d : ℕ) : padicU_KU p d = padicK p d := padicKU_eq hp d
+lemma padicU_UU_eq {p : ℕ} (hp : p.Prime) (d : ℕ) : padicU_UU p d = padicU p d := padicUU_eq hp d
+lemma padicU_computable_VU : Computable₂ padicU_VU := computable_padicVU
+lemma padicU_computable_KU : Computable₂ padicU_KU := computable_padicKU
+lemma padicU_computable_UU : Computable₂ padicU_UU := computable_padicUU
+lemma padicU_computable_decide_prime : Computable (fun p : ℕ => decide p.Prime) :=
+  computable_decide_prime
+lemma padicU_computable_binomApprox :
+    Computable (fun x : ℕ × ℕ × ℕ × ℕ × ℕ =>
+      padicBinomApprox x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2) := computable_padicBinomApprox_uniform
+lemma padicU_computable_polyHeight :
+    Computable (fun x : ℕ × ℕ × ℕ × ℤ => polyHeight (padicTranslatePolyComp x.1 x.2.1 x.2.2.1 x.2.2.2)) :=
+  computable_polyHeight_padicTranslatePolyComp
+lemma padicU_primrec_nat_pow : Primrec₂ (fun a b : ℕ => a ^ b) := primrec_nat_pow
+lemma padicU_primrec_nat_max : Primrec₂ (max : ℕ → ℕ → ℕ) := primrec_nat_max
+lemma padicU_primrec_nat_clog : Primrec₂ Nat.clog := primrec_nat_clog
+lemma padicU_primrec_int_ofNat : Primrec (fun n : ℕ => (n : ℤ)) := primrec_int_ofNat
+lemma padicU_primrec_int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) := primrec_int_add
+lemma padicU_primrec_int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) := primrec_int_mul
+lemma padicU_primrec_int_emod_nat : Primrec₂ (fun (z : ℤ) (m : ℕ) => z % (m : ℤ)) := primrec_int_emod_nat
+lemma padicU_computable_ite {α σ : Type*} [Primcodable α] [Primcodable σ]
+    {c : α → Prop} [DecidablePred c] {f g : α → σ}
+    (hc : Computable (fun a => decide (c a))) (hf : Computable f) (hg : Computable g) :
+    Computable (fun a => if c a then f a else g a) := computable_ite hc hf hg
+lemma padicU_computable_nat_le {α : Type*} [Primcodable α] {f g : α → ℕ}
+    (hf : Computable f) (hg : Computable g) :
+    Computable (fun a => decide (f a ≤ g a)) := computable_nat_le hf hg
+lemma padicU_computable_nat_lt {α : Type*} [Primcodable α] {f g : α → ℕ}
+    (hf : Computable f) (hg : Computable g) :
+    Computable (fun a => decide (f a < g a)) := computable_nat_lt hf hg
+lemma padicU_computable_eq {α β : Type*} [Primcodable α] [Primcodable β] [DecidableEq β]
+    {f g : α → β} (hf : Computable f) (hg : Computable g) :
+    Computable (fun a => decide (f a = g a)) := computable_eq hf hg
+lemma padicU_computable_sup_Icc {α : Type*} [Primcodable α]
+    {f : α → ℕ → ℕ} {lo hi : α → ℕ}
+    (hf : Computable₂ f) (hlo : Computable lo) (hhi : Computable hi) :
+    Computable (fun a => (Finset.Icc (lo a) (hi a)).sup (f a)) := computable_sup_Icc hf hlo hhi
+lemma padicU_computable_prod_Icc {α : Type*} [Primcodable α]
+    {f : α → ℕ → ℕ} {lo hi : α → ℕ}
+    (hf : Computable₂ f) (hlo : Computable lo) (hhi : Computable hi) :
+    Computable (fun a => ∏ i ∈ Finset.Icc (lo a) (hi a), f a i) := computable_prod_Icc hf hlo hhi
+lemma padicU_computable_nat_find {α : Type*} [Primcodable α]
+    {p : α → ℕ → Prop} [∀ a, DecidablePred (p a)]
+    (hp : Computable₂ (fun a n => decide (p a n)))
+    (hex : ∀ a, ∃ n, p a n) :
+    Computable (fun a => Nat.find (hex a)) := computable_nat_find hp hex
+lemma padicU_computableRat_int_div_nat {α : Type*} [Primcodable α]
+    {num : α → ℤ} {den : α → ℕ}
+    (hnum : Computable num) (hden : Computable den) :
+    ComputableRat (fun a => (num a : ℚ) / (den a : ℚ)) := computableRat_int_div_nat hnum hden
 
 end EffectiveMahlerTNumbers
