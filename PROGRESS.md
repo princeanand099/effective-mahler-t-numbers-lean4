@@ -9,6 +9,6 @@
 | `EffectiveMahlerTNumbers.Sections4And5RealComplex` | `archEnv`, `approxEta`, `archTreeData`, `archPhi`, `archRatApprox`, Lemmas 4.1–4.3, Lemma 5.1, Propositions 5.2–5.3, `normPoly`, Theorem 1.1 and Corollary 1.2(i)–(ii) (`theorem_1_1_and_cor_1_2`) |
 | `EffectiveMahlerTNumbers.ComputabilityArch` | `archcRat`, `archCRat`, `archModulus`, `archRatApproxPrefix`, formal `Primrec`/`Computable`/`ComputableRat` proofs for Lemma 4.3 & archimedean witnesses (`theorem_1_1_and_cor_1_2_computable`) |
 | `EffectiveMahlerTNumbers.Section6Padic` | `padicEpoch`, `padicTree`, `padicPhi`, `padicA`, Lemmas 6.1–6.3, Propositions 6.4–6.5, Theorem 1.3 (`theorem_1_3`) |
-| `EffectiveMahlerTNumbers.ComputabilityPadic` | `padicCConstRat`, `padicCExpRat`, `padicModulus`, `padicAPrefix`, formal `Primrec`/`Computable`/`ComputableRat` proofs for Lemma 6.2(iv) & $p$-adic witnesses (`theorem_1_3_computable`) |
-| `EffectiveMahlerTNumbers.MainTheorem` | Unified main theorem (`EffectiveMahlerTNumbers.theorem_main`) and standalone Corollary 1.2(i) (`EffectiveMahlerTNumbers.corollary_1_2_i`) |
-| `EffectiveMahlerTNumbers.AuditAxioms` | `#print axioms` audit across 12 declarations |
+| `EffectiveMahlerTNumbers.ComputabilityPadic` | Fixed-`p` and joint `p`-uniform rational/integer witnesses (`padicCConstRat`, `padicCConstRatUniform`, `padicCExpRat`, `padicModulusUniform`, `padicAPrefixUniform`) and formal `Primrec`/`Computable`/`ComputableRat` proofs (`theorem_1_3_computable`, `theorem_1_3_computable_uniform`) |
+| `EffectiveMahlerTNumbers.MainTheorem` | `realKoksmaWStar_le_koksmaWStar`, `theorem_1_1_and_cor_1_2_strict`, unified main theorem (`EffectiveMahlerTNumbers.theorem_main`), and standalone Corollary 1.2(i) (`EffectiveMahlerTNumbers.corollary_1_2_i`) |
+| `EffectiveMahlerTNumbers.AuditAxioms` | `#print axioms` audit across 15 declarations |
