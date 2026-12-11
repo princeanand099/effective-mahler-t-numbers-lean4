@@ -12,7 +12,7 @@ $$
 
 
 
-The proof derives archimedean and $`p`$-adic linear independence measures for powers of binomial roots $`(1 + 1/m)^{1/d}`$ and $`(1 + k p^v)^{1/d}`$ via simultaneous Hermite–Padé approximants to $`(1 - z)^{r/d}`$, embeds dyadic rational and monic $`p`$-adic translates of these generators into epoch-gated nested-interval trees using the exact threshold recurrences of Sections 4 and 6, verifies uniform Mathlib Turing computability (`Computable` / `ComputableRat` / `ComputableRat₂`) on finite prefixes jointly in $`p`$, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $`N(X) = P(X+i)P(X-i)`$.
+The proof derives archimedean and $`p`$-adic linear independence measures for powers of binomial roots $`(1 + 1/m)^{1/d}`$ and $`(1 + k p^v)^{1/d}`$ via simultaneous Hermite–Padé approximants to $`(1 - z)^{r/d}`$, embeds dyadic rational and monic $`p`$-adic translates of these generators into epoch-gated nested-interval trees , verifies uniform Mathlib Turing computability (`Computable` / `ComputableRat` / `ComputableRat₂`) on finite prefixes jointly in $`p`$, and controls low-degree integer polynomials via bounded-gap height transfer and norm polynomials $`N(X) = P(X+i)P(X-i)`$.
 
 ## Lean formalization
 
