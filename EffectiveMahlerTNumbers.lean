@@ -1,7 +1,10 @@
 import EffectiveMahlerTNumbers.Section2Translates
 import EffectiveMahlerTNumbers.Section3HermitePade
+import EffectiveMahlerTNumbers.UniformHelpers
 import EffectiveMahlerTNumbers.Sections4And5RealComplex
 import EffectiveMahlerTNumbers.Section6Padic
 import EffectiveMahlerTNumbers.ComputabilityArch
 import EffectiveMahlerTNumbers.ComputabilityPadic
+import EffectiveMahlerTNumbers.UniformExactArch
+import EffectiveMahlerTNumbers.UniformExactPadic
 import EffectiveMahlerTNumbers.MainTheorem
