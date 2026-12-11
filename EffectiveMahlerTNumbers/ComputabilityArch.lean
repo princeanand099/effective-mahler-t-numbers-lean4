@@ -972,28 +972,71 @@ lemma primrec₂_c2ArchInvNat : Primrec₂ c2ArchInvNat := by
       (Primrec.nat_mul.comp (Primrec.succ.comp Primrec.fst)
         (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.fst))))
 
-lemma computable_archT {τ : ℕ → ℕ} (_hτc : Computable τ) :
-    Computable (archT τ) := by
-  unfold archT
-  set t2 : ℕ := τ 2
-  have hexp : Primrec (fun D : ℕ => (2 * (D + 2) + t2 - 1) / t2) :=
-    Primrec.nat_div.comp
-      (Primrec.nat_sub.comp
-        (Primrec.nat_add.comp
-          (Primrec.nat_mul.comp (Primrec.const 2) (Primrec.nat_add.comp Primrec.id (Primrec.const 2)))
-          (Primrec.const t2))
-        (Primrec.const 1))
-      (Primrec.const t2)
-  have hbody : Computable₂ (fun D n : ℕ =>
-      (2 * D ^ 2 * 2 ^ D * c2ArchInvNat n D) ^ ((2 * (D + 2) + t2 - 1) / t2)) := by
-    refine (primrec₂_nat_pow.comp ?_ (hexp.comp Primrec.fst)).to_comp
-    exact Primrec.nat_mul.comp
+lemma primrec₂_c1ArchInvSq : Primrec₂ c1ArchInvSq := by
+  unfold c1ArchInvSq
+  have hfac : Primrec (fun p : ℕ × ℕ => p.1.factorial) := primrec_nat_factorial.comp Primrec.fst
+  exact Primrec.nat_mul.comp
+    (Primrec.nat_mul.comp (Primrec.const 4) (primrec₂_nat_pow.comp hfac (Primrec.const 2)))
+    (primrec₂_nat_pow.comp
       (Primrec.nat_mul.comp
-        (Primrec.nat_mul.comp (Primrec.const 2) (primrec₂_nat_pow.comp Primrec.fst (Primrec.const 2)))
-        (primrec₂_nat_pow.comp (Primrec.const 2) Primrec.fst))
-      (primrec₂_c2ArchInvNat.comp Primrec.snd Primrec.fst)
-  have hsup := computable_finset_Ico1_sup hbody Computable.id
+        (Primrec.nat_mul.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.fst) hfac)
+        Primrec.snd)
+      (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.fst)))
+
+lemma primrec₂_c2ArchInvSq : Primrec₂ c2ArchInvSq := by
+  unfold c2ArchInvSq
+  exact Primrec.nat_mul.comp
+    (primrec₂_c1ArchInvSq.comp Primrec.fst (primrec_archM.comp Primrec.snd))
+    (primrec₂_nat_pow.comp (Primrec.const 4)
+      (Primrec.nat_mul.comp (Primrec.succ.comp Primrec.fst)
+        (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.fst))))
+
+lemma computable_archTTerm :
+    Computable (fun x : (ℕ × ℕ) × ℕ => archTTerm x.1.1 x.1.2 x.2) := by
+  let P : ((ℕ × ℕ) × ℕ) → ℕ → Prop := fun x K =>
+    (4 * x.1.2 ^ 4 * 4 ^ x.1.2 * c2ArchInvSq x.2 x.1.2) ^ (x.1.2 + 2) ≤ K ^ (max 1 x.1.1)
+  have hex : ∀ x, ∃ K, P x K := fun x => archTTerm_exists (le_max_left 1 x.1.1) x.1.2 x.2
+  have hP : Computable₂ (fun x K => decide (P x K)) := by
+    have hD : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ => a.1.1.2) :=
+      Computable.snd.comp (Computable.fst.comp Computable.fst)
+    have hn : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ => a.1.2) :=
+      Computable.snd.comp Computable.fst
+    have ht2 : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ => max 1 a.1.1.1) :=
+      primrec₂_nat_max.to_comp.comp (Computable.const 1)
+        (Computable.fst.comp (Computable.fst.comp Computable.fst))
+    have hc2 : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ => c2ArchInvSq a.1.2 a.1.1.2) :=
+      primrec₂_c2ArchInvSq.to_comp.comp hn hD
+    have hlhs : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ =>
+        (4 * a.1.1.2 ^ 4 * 4 ^ a.1.1.2 * c2ArchInvSq a.1.2 a.1.1.2) ^ (a.1.1.2 + 2)) :=
+      primrec₂_nat_pow.to_comp.comp
+        (Primrec.nat_mul.to_comp.comp
+          (Primrec.nat_mul.to_comp.comp
+            (Primrec.nat_mul.to_comp.comp (Computable.const 4)
+              (primrec₂_nat_pow.to_comp.comp hD (Computable.const 4)))
+            (primrec₂_nat_pow.to_comp.comp (Computable.const 4) hD))
+          hc2)
+        (Primrec.nat_add.to_comp.comp hD (Computable.const 2))
+    have hrhs : Computable (fun a : ((ℕ × ℕ) × ℕ) × ℕ => a.2 ^ (max 1 a.1.1.1)) :=
+      primrec₂_nat_pow.to_comp.comp Computable.snd ht2
+    exact computable_nat_le.comp hlhs hrhs
+  have hfind : Computable (fun x => Nat.find (hex x)) := computable_nat_find hP hex
+  have hcond : Computable (fun x : (ℕ × ℕ) × ℕ => decide (1 ≤ x.1.1)) :=
+    computable_nat_le.comp (Computable.const 1) (Computable.fst.comp Computable.fst)
+  refine (computable_ite hcond hfind (Computable.const 2)).of_eq fun x => ?_
+  unfold archTTerm
+  by_cases h : 1 ≤ x.1.1
+  · simp only [h, ↓reduceIte, ↓reduceDIte]
+    exact Nat.find_congr' fun {K} => by simp [P, Nat.max_eq_right h]
+  · simp [h]
+
+lemma computable_archT_uniform : Computable₂ (fun t2 D => max 2 ((Finset.Ico 1 D).sup (archTTerm t2 D))) := by
+  have ht : Computable₂ (fun (x : ℕ × ℕ) (n : ℕ) => archTTerm x.1 x.2 n) := computable_archTTerm
+  have hsup := computable_finset_Ico1_sup ht Computable.snd
   exact primrec₂_nat_max.to_comp.comp (Computable.const 2) hsup
+
+lemma computable_archT {τ : ℕ → ℕ} (_hτc : Computable τ) :
+    Computable (archT τ) :=
+  (computable_archT_uniform.comp (Computable.const (τ 2)) Computable.id).of_eq fun _ => rfl
 
 /-- Tuple encoding of `ArchEnvState` for `Computable.nat_rec`. -/
 private abbrev ArchEnvTuple := ((ℕ × ℕ) × (ℕ × ℕ)) × (ℕ × ℕ)
@@ -2168,5 +2211,70 @@ theorem theorem_1_1_and_cor_1_2_computable (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2
           rw [EReal.coe_div]; rfl
         exact le_trans (hcoe_div ▸ EReal.coe_le_coe_iff.mpr hle) (hζ_w d hd2)
     exact ⟨hζ_im, hζ_T, hζ_w, hζ_meas⟩
+
+
+/-! ### Reusable Computability Aliases for Uniform-in-`τ` Export -/
+
+abbrev archU_ratPair (q : ℚ) : ℤ × ℕ := ratPair q
+def archU_ratNorm (a : ℤ) (b : ℕ) : ℤ × ℕ := ratNorm a b
+def archU_ratAddPair := ratAddPair
+def archU_ratSubPair := ratSubPair
+def archU_ratMulPair := ratMulPair
+def archU_ratInvPair := ratInvPair
+def archU_ratDivPair := ratDivPair
+def archU_ratPowPair := ratPowPair
+def archU_ratFloorPair := ratFloorPair
+
+lemma archU_computableRat_iff {α : Type*} [Primcodable α] (f : α → ℚ) :
+    ComputableRat f ↔ Computable (fun a => archU_ratPair (f a)) := computableRat_iff f
+lemma archU_ratNorm_eq (a : ℤ) (b : ℕ) :
+    archU_ratNorm a b = archU_ratPair ((a : ℚ) / (b : ℚ)) := ratNorm_eq a b
+lemma archU_ratAddPair_eq (x y : ℚ) :
+    archU_ratAddPair (archU_ratPair x) (archU_ratPair y) = archU_ratPair (x + y) := ratAddPair_eq x y
+lemma archU_ratSubPair_eq (x y : ℚ) :
+    archU_ratSubPair (archU_ratPair x) (archU_ratPair y) = archU_ratPair (x - y) := ratSubPair_eq x y
+lemma archU_ratMulPair_eq (x y : ℚ) :
+    archU_ratMulPair (archU_ratPair x) (archU_ratPair y) = archU_ratPair (x * y) := ratMulPair_eq x y
+lemma archU_ratInvPair_eq (x : ℚ) :
+    archU_ratInvPair (archU_ratPair x) = archU_ratPair (x⁻¹) := ratInvPair_eq x
+lemma archU_ratDivPair_eq (x y : ℚ) :
+    archU_ratDivPair (archU_ratPair x) (archU_ratPair y) = archU_ratPair (x / y) := ratDivPair_eq x y
+lemma archU_ratPowPair_eq (x : ℚ) (k : ℕ) :
+    archU_ratPowPair (archU_ratPair x) k = archU_ratPair (x ^ k) := ratPowPair_eq x k
+lemma archU_ratFloorPair_eq (x : ℚ) :
+    archU_ratFloorPair (archU_ratPair x) = ⌊x⌋ := ratFloorPair_eq x
+lemma archU_primrec₂_nat_pow : Primrec₂ (fun a b : ℕ => a ^ b) := primrec₂_nat_pow
+lemma archU_primrec₂_nat_max : Primrec₂ (fun a b : ℕ => max a b) := primrec₂_nat_max
+lemma archU_primrec_nat_clog2 : Primrec (Nat.clog 2) := primrec_nat_clog2
+lemma archU_primrec_int_ofNat : Primrec (fun n : ℕ => (n : ℤ)) := primrec_int_ofNat
+lemma archU_primrec₂_int_add : Primrec₂ (fun a b : ℤ => a + b) := primrec₂_int_add
+lemma archU_primrec₂_ratNorm : Primrec₂ archU_ratNorm := primrec₂_ratNorm
+lemma archU_primrec₂_ratAddPair : Primrec₂ archU_ratAddPair := primrec₂_ratAddPair
+lemma archU_primrec₂_ratSubPair : Primrec₂ archU_ratSubPair := primrec₂_ratSubPair
+lemma archU_primrec₂_ratMulPair : Primrec₂ archU_ratMulPair := primrec₂_ratMulPair
+lemma archU_primrec_ratInvPair : Primrec archU_ratInvPair := primrec_ratInvPair
+lemma archU_primrec₂_ratDivPair : Primrec₂ archU_ratDivPair := primrec₂_ratDivPair
+lemma archU_primrec₂_ratPowPair : Primrec₂ archU_ratPowPair := primrec₂_ratPowPair
+lemma archU_primrec_ratFloorPair : Primrec archU_ratFloorPair := primrec_ratFloorPair
+lemma archU_primrec₂_approxEtaPair : Primrec₂ (fun d prec => archU_ratPair (approxEta d prec)) :=
+  primrec₂_approxEtaPair
+lemma archU_primrec_archTranslatePolyHeight :
+    Primrec (fun x : ((ℕ × ℕ) × (ℕ × ℤ)) =>
+      polyHeight (archTranslatePolyComp x.1.1 x.1.2 x.2.1 x.2.2)) := primrec_archTranslatePolyHeight
+lemma archU_computable_ite {α σ : Type*} [Primcodable α] [Primcodable σ]
+    {p : α → Prop} [DecidablePred p] {f g : α → σ}
+    (hp : Computable (fun a => decide (p a))) (hf : Computable f) (hg : Computable g) :
+    Computable (fun a => if p a then f a else g a) := computable_ite hp hf hg
+lemma archU_computable_nat_find {α : Type*} [Primcodable α]
+    {p : α → ℕ → Prop} [DecidableRel p]
+    (hp : Computable₂ (fun a n => decide (p a n)))
+    (hex : ∀ a, ∃ n, p a n) :
+    Computable (fun a => Nat.find (hex a)) := computable_nat_find hp hex
+lemma archU_computable_finset_Icc_sup {α : Type*} [Primcodable α]
+    {f : α → ℕ → ℕ} (hf : Computable₂ f) {g : α → ℕ} (hg : Computable g) :
+    Computable (fun a => (Finset.Icc 2 (g a)).sup (f a)) := computable_finset_Icc_sup hf hg
+lemma archU_computable_finset_Icc_prod {α : Type*} [Primcodable α]
+    {f : α → ℕ → ℕ} (hf : Computable₂ f) {g : α → ℕ} (hg : Computable g) :
+    Computable (fun a => ∏ d ∈ Finset.Icc 2 (g a), f a d) := computable_finset_Icc_prod hf hg
 
 end EffectiveMahlerTNumbers

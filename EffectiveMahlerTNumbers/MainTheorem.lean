@@ -1,18 +1,19 @@
 import ChallengeDefs
 import EffectiveMahlerTNumbers.ComputabilityArch
 import EffectiveMahlerTNumbers.ComputabilityPadic
+import EffectiveMahlerTNumbers.UniformExactArch
+import EffectiveMahlerTNumbers.UniformExactPadic
 
 /-!
 # Unified Main Theorem and Corollary 1.2(i)
 
 Combines Theorem 1.1, Corollary 1.2(i)–(ii), and Theorem 1.3 into the single
-comparator-verified theorem `EffectiveMahlerTNumbers.theorem_main` with explicit
-closed-form rational transcendence-measure exponents (5.5) and (6.19), the explicit
-real-approximant Koksma exponent `realKoksmaWStar`, continuity and injectivity of
-the complex map `Φ_ℂ(ε) = Φ(ε) + i`, and formal Mathlib Turing computability
-(`Computable` / `ComputableRat`, jointly in the prime `p` for the p-adic family),
-together with the standalone unconditional `corollary_1_2_i` resolving Bugeaud's
-Problem 10 for `τ_d = 4 d^2`, `ε = (0, 0, ...)`.
+comparator-verified theorem `EffectiveMahlerTNumbers.theorem_main` with fixed total
+Mathlib Turing-computable finite-prefix functionals quantified uniformly over `τ`, `p`,
+and `ε`, exact manuscript constants `exactArchC`, `exactArchc`, `exactPadicC`, and
+`exactPadicc` from equations (5.5)–(5.6) and (6.19)–(6.20), the real-approximant Koksma
+exponent `realKoksmaWStar`, and continuity and injectivity of `Φ_ℂ(ε) = Φ(ε) + i`,
+together with the standalone instance `corollary_1_2_i` for `τ_d = 4 d^2`, `ε = (0, 0, ...)`.
 -/
 
 namespace EffectiveMahlerTNumbers
@@ -44,38 +45,32 @@ theorem realKoksmaWStar_le_koksmaWStar (ξ : ℝ) (n : ℕ) :
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
   exact ⟨F, ⟨hmin.1, hmin.2.1, hmin.2.2.1, heval⟩, hdeg, by rwa [hnorm], by rwa [hnorm]⟩
 
-/-- Strengthened Theorem 1.1 and Corollary 1.2(ii) asserting the explicit closed-form rational
-transcendence-measure exponent (5.5), the real-approximant Koksma chain
-`τ_d - 1 ≤ w_d^{*,ℝ}(ξ) ≤ w_d^*(ξ) ≤ w_d(ξ)`, continuity and injectivity of `Φ_ℂ(ε) = Φ(ε) + i`,
-and formal Mathlib Turing computability, matching the first conjunct of `comparator/Challenge.lean`. -/
-theorem theorem_1_1_and_cor_1_2_strict (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) :
-    let τtilde : ℕ → ℕ := fun d => (Finset.Icc 2 d).sup τ
-    let E : ℕ → ℕ := fun n => ∏ d ∈ Finset.Icc 2 n, (d * τtilde d)
-    ∃ (Φ : (ℕ → Bool) → ℝ) (c C : ℕ → ℚ) (L : ℕ → ℕ) (r : List Bool → ℕ → ℚ),
-      Continuous Φ ∧ Function.Injective Φ ∧
-      (∀ ε, (5 : ℝ) / 4 < Φ ε ∧ Φ ε < (7 : ℝ) / 4) ∧
-      (∀ n ≥ 1, (0 : ℚ) < c n ∧ (0 : ℚ) < C n) ∧
-      (∀ n ≥ 1, C n = 2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (E n : ℚ) + (n : ℚ) + 3 / 2) ∧
-      (Computable τ → ComputableRat c ∧ ComputableRat C ∧ Computable L ∧ ComputableRat₂ r) ∧
-      (∀ ε M, 1 ≤ M →
-        |Φ ε - (r (List.ofFn (fun i : Fin (L M) => ε i)) M : ℝ)| < (2 : ℝ)⁻¹ ^ M) ∧
-      (∀ ε,
-        IsRealTNumber (Φ ε) ∧
-        (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ realKoksmaWStar (Φ ε) d ∧
-                  realKoksmaWStar (Φ ε) d ≤ koksmaWStar (Φ ε : ℂ) d ∧
-                  koksmaWStar (Φ ε : ℂ) d ≤ mahlerW (Φ ε : ℂ) d) ∧
+private theorem arch_exact_core (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) :
+    let Φ : (ℕ → Bool) → ℝ := archPhi (archTauMono τ)
+    Continuous Φ ∧ Function.Injective Φ ∧
+    (∀ ε, (5 : ℝ) / 4 < Φ ε ∧ Φ ε < (7 : ℝ) / 4) ∧
+    (∀ ε M, 1 ≤ M →
+      |Φ ε - (archRatApprox (archTauMono τ) ε M : ℝ)| < (2 : ℝ)⁻¹ ^ M) ∧
+    (∀ ε,
+      IsRealTNumber (Φ ε) ∧
+      (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ realKoksmaWStar (Φ ε) d ∧
+                realKoksmaWStar (Φ ε) d ≤ koksmaWStar (Φ ε : ℂ) d ∧
+                koksmaWStar (Φ ε : ℂ) d ≤ mahlerW (Φ ε : ℂ) d) ∧
+      (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+        exactArchc τ n * (polyHeight P : ℝ) ^ (-(exactArchC τ n : ℝ)) ≤
+          |Polynomial.aeval (Φ ε) P|)) ∧
+    (let ΦC : (ℕ → Bool) → ℂ := fun ε => (Φ ε : ℂ) + Complex.I;
+      Continuous ΦC ∧ Function.Injective ΦC ∧
+      ∀ ε,
+        let ζ : ℂ := ΦC ε
+        ζ.im ≠ 0 ∧
+        IsComplexTNumber ζ ∧
+        (∀ d ≥ 2, (((τ d - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d)) ∧
         (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-          (c n : ℝ) * (polyHeight P : ℝ) ^ (-(C n : ℝ)) ≤ |Polynomial.aeval (Φ ε) P|)) ∧
-      (let ΦC : (ℕ → Bool) → ℂ := fun ε => (Φ ε : ℂ) + Complex.I;
-        Continuous ΦC ∧ Function.Injective ΦC ∧
-        ∀ ε,
-          let ζ : ℂ := ΦC ε
-          ζ.im ≠ 0 ∧
-          IsComplexTNumber ζ ∧
-          (∀ d ≥ 2, (((τ d - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d)) ∧
-          (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-            ((c (2 * n) : ℝ) / ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (C (2 * n) : ℝ)))) *
-              (polyHeight P : ℝ) ^ (-(2 * (C (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖)) := by
+          (exactArchc τ (2 * n) /
+            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (exactArchC τ (2 * n) : ℝ)))) *
+            (polyHeight P : ℝ) ^ (-(2 * (exactArchC τ (2 * n) : ℝ) + 1)) ≤
+              ‖Polynomial.aeval ζ P‖)) := by
   let τ' : ℕ → ℕ := archTauMono τ
   have hτ_le_τ' : ∀ d ≥ 2, τ d ≤ τ' d := fun d hd =>
     Finset.le_sup (f := τ) (Finset.mem_Icc.mpr ⟨hd, le_rfl⟩)
@@ -84,34 +79,24 @@ theorem theorem_1_1_and_cor_1_2_strict (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 
   have hτ'_mono : ∀ d₁ d₂, 2 ≤ d₁ → d₁ ≤ d₂ → τ' d₁ ≤ τ' d₂ := by
     intro d₁ d₂ _ hle
     exact Finset.sup_mono (Finset.Icc_subset_Icc_right hle)
-  refine ⟨archPhi τ', archcRat τ' hτ', archCRat τ', archModulus, archRatApproxPrefix τ',
-    ?_, ?_, ?_, ?_, fun _ _ => rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact (lemma_4_1_iv hτ').2.2
   · exact (lemma_4_1_iv hτ').2.1
   · intro ε; exact (lemma_4_1_iii hτ' ε).1
-  · intro n hn; exact ⟨archcRat_pos hτ' hn, archCRat_pos hτ' hn⟩
-  · intro hτc
-    have hτ'c : Computable τ' := computable_archTauMono hτc
-    exact ⟨computableRat_archcRat hτ' hτ'c, computableRat_archCRat hτ'c,
-      computable_archModulus, computableRat_archRatApproxPrefix hτ'c⟩
-  · intro ε M hM
-    rw [archRatApproxPrefix_eq]
-    exact lemma_4_3_ii hτ' ε hM
+  · intro ε M hM; exact lemma_4_3_ii hτ' ε hM
   · -- Real T-number properties
     intro ε
     have hmeas_real : ∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
         archc τ' hτ' n * (polyHeight P : ℝ) ^ (-archC τ' n) ≤ |Polynomial.aeval (archPhi τ' ε) P| :=
       fun n hn P hP0 hPdeg => proposition_5_3 hτ' hτ'_mono ε hn P hP0 hPdeg
     have hmeas : ∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-        (archcRat τ' hτ' n : ℝ) * (polyHeight P : ℝ) ^ (-(archCRat τ' n : ℝ)) ≤
+        exactArchc τ n * (polyHeight P : ℝ) ^ (-(exactArchC τ n : ℝ)) ≤
           |Polynomial.aeval (archPhi τ' ε) P| := by
       intro n hn P hP0 hPdeg
-      rw [archCRat_eq_archC]
-      have hH_pos : (0 : ℝ) < (polyHeight P : ℝ) := by
-        exact_mod_cast lt_of_lt_of_le zero_lt_one (polyHeight_pos_of_ne_zero hP0)
-      exact le_trans
-        (mul_le_mul_of_nonneg_right (archcRat_le_archc hτ' hn) (Real.rpow_pos_of_pos hH_pos _).le)
-        (hmeas_real n hn P hP0 hPdeg)
+      have hc_eq : archc τ' hτ' n = exactArchc τ n := archc_eq_exactArchc τ hτ hn
+      have hC_eq : (exactArchC τ n : ℝ) = archC τ' n := archCRat_eq_archC τ' n
+      rw [← hc_eq, hC_eq]
+      exact hmeas_real n hn P hP0 hPdeg
     have htrans : ∀ d ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ d →
         Polynomial.aeval (archPhi τ' ε : ℂ) P ≠ 0 := by
       intro d hd P hP0 hPdeg h0
@@ -307,23 +292,15 @@ theorem theorem_1_1_and_cor_1_2_strict (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 
         field_simp
       rwa [hlhs_eq] at hdiv
     have hζ_meas : ∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-        ((archcRat τ' hτ' (2 * n) : ℝ) /
-            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (archCRat τ' (2 * n) : ℝ)))) *
-          (polyHeight P : ℝ) ^ (-(2 * (archCRat τ' (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖ := by
+        (exactArchc τ (2 * n) /
+            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (exactArchC τ (2 * n) : ℝ)))) *
+          (polyHeight P : ℝ) ^ (-(2 * (exactArchC τ (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖ := by
       intro n hn P hP0 hPdeg
-      rw [archCRat_eq_archC]
-      have hH_pos : (0 : ℝ) < (polyHeight P : ℝ) := by
-        exact_mod_cast lt_of_lt_of_le zero_lt_one (polyHeight_pos_of_ne_zero hP0)
-      have hden_pos : (0 : ℝ) < (3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * archC τ' (2 * n)) := by
-        positivity
-      have hdiv_le : (archcRat τ' hτ' (2 * n) : ℝ) /
-            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * archC τ' (2 * n))) ≤
-          archc τ' hτ' (2 * n) /
-            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * archC τ' (2 * n))) :=
-        div_le_div_of_nonneg_right (archcRat_le_archc hτ' (show 1 ≤ 2 * n by omega)) hden_pos.le
-      exact le_trans
-        (mul_le_mul_of_nonneg_right hdiv_le (Real.rpow_pos_of_pos hH_pos _).le)
-        (hζ_meas_real n hn P hP0 hPdeg)
+      have hc_eq : archc τ' hτ' (2 * n) = exactArchc τ (2 * n) :=
+        archc_eq_exactArchc τ hτ (show 1 ≤ 2 * n by omega)
+      have hC_eq : (exactArchC τ (2 * n) : ℝ) = archC τ' (2 * n) := archCRat_eq_archC τ' (2 * n)
+      rw [← hc_eq, hC_eq]
+      exact hζ_meas_real n hn P hP0 hPdeg
     have hζ_w : ∀ d ≥ 2, (((τ d - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d) := by
       intro d hd
       have hw_lt : ∀ w : ℝ, w < ((τ d - 2 : ℕ) : ℝ) / 2 → ((w : ℝ) : EReal) ≤ mahlerW ζ (2 * d) := by
@@ -602,12 +579,13 @@ theorem theorem_1_1_and_cor_1_2_strict (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 
         exact le_trans (hcoe_div ▸ EReal.coe_le_coe_iff.mpr hle) (hζ_w d hd2)
     exact ⟨hζ_im, hζ_T, hζ_w, hζ_meas⟩
 
-/-- Unified main theorem (Theorem 1.1, Corollary 1.2, and Theorem 1.3), matching
-`comparator/Challenge.lean` identically. -/
-theorem theorem_main (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) :
+/-- Theorem 1.1 and Corollary 1.2(ii) asserting the closed-form rational transcendence-measure
+exponent (5.5), the real-approximant Koksma chain `τ_d - 1 ≤ w_d^{*,ℝ}(ξ) ≤ w_d^*(ξ) ≤ w_d(ξ)`,
+continuity and injectivity of `Φ_ℂ(ε) = Φ(ε) + i`, and conditional Mathlib computability. -/
+theorem theorem_1_1_and_cor_1_2_strict (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) :
     let τtilde : ℕ → ℕ := fun d => (Finset.Icc 2 d).sup τ
     let E : ℕ → ℕ := fun n => ∏ d ∈ Finset.Icc 2 n, (d * τtilde d)
-    (∃ (Φ : (ℕ → Bool) → ℝ) (c C : ℕ → ℚ) (L : ℕ → ℕ) (r : List Bool → ℕ → ℚ),
+    ∃ (Φ : (ℕ → Bool) → ℝ) (c C : ℕ → ℚ) (L : ℕ → ℕ) (r : List Bool → ℕ → ℚ),
       Continuous Φ ∧ Function.Injective Φ ∧
       (∀ ε, (5 : ℝ) / 4 < Φ ε ∧ Φ ε < (7 : ℝ) / 4) ∧
       (∀ n ≥ 1, (0 : ℚ) < c n ∧ (0 : ℚ) < C n) ∧
@@ -631,28 +609,279 @@ theorem theorem_main (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) 
           (∀ d ≥ 2, (((τ d - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d)) ∧
           (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
             ((c (2 * n) : ℝ) / ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (C (2 * n) : ℝ)))) *
-              (polyHeight P : ℝ) ^ (-(2 * (C (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖))) ∧
-    (∃ (cp : ℕ → ℕ → ℚ) (Cp : ℕ → ℚ) (Lp : ℕ → ℕ → ℕ) (b : ℕ → List Bool → ℕ → ℤ),
-      (∀ p : ℕ, p.Prime → ∀ n ≥ 1, (0 : ℚ) < cp p n) ∧
-      (∀ n ≥ 1, (0 : ℚ) < Cp n ∧
-        Cp n = 2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (E n : ℚ) + (n : ℚ) + 5 / 2) ∧
-      (Computable τ →
-        ComputableRat₂ cp ∧ ComputableRat Cp ∧ Computable₂ Lp ∧
-        Computable (fun x : ℕ × List Bool × ℕ => b x.1 x.2.1 x.2.2)) ∧
-      (∀ (p : ℕ) [Fact p.Prime],
-        ∃ (Φp : (ℕ → Bool) → ℤ_[p]),
-          Continuous Φp ∧ Function.Injective Φp ∧
+              (polyHeight P : ℝ) ^ (-(2 * (C (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖)) := by
+  let τ' : ℕ → ℕ := archTauMono τ
+  have hτ_le_τ' : ∀ d ≥ 2, τ d ≤ τ' d := fun d hd =>
+    Finset.le_sup (f := τ) (Finset.mem_Icc.mpr ⟨hd, le_rfl⟩)
+  have hτ' : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ' d := fun d hd =>
+    le_trans (hτ d hd) (hτ_le_τ' d hd)
+  have hτ'_mono : ∀ d₁ d₂, 2 ≤ d₁ → d₁ ≤ d₂ → τ' d₁ ≤ τ' d₂ := by
+    intro d₁ d₂ _ hle
+    exact Finset.sup_mono (Finset.Icc_subset_Icc_right hle)
+  rcases arch_exact_core τ hτ with ⟨hcont, hinj, hrange, happrox, hreal, hCcont, hCinj, hcomplex⟩
+  refine ⟨archPhi τ', archcRat τ' hτ', archCRat τ', archModulus, archRatApproxPrefix τ',
+    hcont, hinj, hrange,
+    fun n hn => ⟨archcRat_pos hτ' hn, archCRat_pos hτ' hn⟩,
+    fun _ _ => rfl,
+    fun hτc => by
+      have hτ'c : Computable τ' := computable_archTauMono hτc
+      exact ⟨computableRat_archcRat hτ' hτ'c, computableRat_archCRat hτ'c,
+        computable_archModulus, computableRat_archRatApproxPrefix hτ'c⟩,
+    fun ε M hM => by
+      rw [archRatApproxPrefix_eq]
+      exact happrox ε M hM,
+    fun ε => by
+      rcases hreal ε with ⟨hisT, hkoksma, hmeas_ex⟩
+      refine ⟨hisT, hkoksma, fun n hn P hP0 hPdeg => ?_⟩
+      have hc_eq : archc τ' hτ' n = exactArchc τ n := archc_eq_exactArchc τ hτ hn
+      have hH_pos : (0 : ℝ) < (polyHeight P : ℝ) := by
+        exact_mod_cast lt_of_lt_of_le zero_lt_one (polyHeight_pos_of_ne_zero hP0)
+      exact le_trans
+        (mul_le_mul_of_nonneg_right (hc_eq ▸ archcRat_le_archc hτ' hn) (Real.rpow_pos_of_pos hH_pos _).le)
+        (hmeas_ex n hn P hP0 hPdeg),
+    hCcont, hCinj, fun ε => by
+      rcases hcomplex ε with ⟨him, hisT, hw, hmeas_ex⟩
+      refine ⟨him, hisT, hw, fun n hn P hP0 hPdeg => ?_⟩
+      have hc_eq : archc τ' hτ' (2 * n) = exactArchc τ (2 * n) :=
+        archc_eq_exactArchc τ hτ (show 1 ≤ 2 * n by omega)
+      have hH_pos : (0 : ℝ) < (polyHeight P : ℝ) := by
+        exact_mod_cast lt_of_lt_of_le zero_lt_one (polyHeight_pos_of_ne_zero hP0)
+      have hden_pos : (0 : ℝ) < (3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (exactArchC τ (2 * n) : ℝ)) := by
+        positivity
+      have hdiv_le := div_le_div_of_nonneg_right (hc_eq ▸ archcRat_le_archc hτ' (show 1 ≤ 2 * n by omega)) hden_pos.le
+      exact le_trans
+        (mul_le_mul_of_nonneg_right hdiv_le (Real.rpow_pos_of_pos hH_pos _).le)
+        (hmeas_ex n hn P hP0 hPdeg)⟩
+
+private theorem padic_exact_core (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
+    (p : ℕ) [Fact p.Prime] :
+    let τ' := padicTauTilde τ
+    have hτ' : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ' d := fun d hd => padicTauTilde_ge_four_sq τ hτ hd
+    let Φp : (ℕ → Bool) → ℤ_[p] := padicPhi τ' hτ' p
+    Continuous Φp ∧ Function.Injective Φp ∧
+    (∀ ε M, 1 ≤ M →
+      ‖((Φp ε : ℤ_[p]) : ℚ_[p]) - (padicA τ' p ε M : ℚ_[p])‖ < (p : ℝ)⁻¹ ^ M) ∧
+    (∀ ε,
+      IsPadicTNumber p ((Φp ε : ℤ_[p]) : ℚ_[p]) ∧
+      (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ∧
+                padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ≤ padicMahlerW p ((Φp ε : ℤ_[p]) : ℚ_[p]) d) ∧
+      (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+        exactPadicc τ p n * (polyHeight P : ℝ) ^ (-(exactPadicC τ n : ℝ)) ≤
+          ‖Polynomial.aeval ((Φp ε : ℤ_[p]) : ℚ_[p]) P‖)) := by
+  intro τ' hτ'
+  have hτ'_mono : ∀ d₁ d₂, 2 ≤ d₁ → d₁ ≤ d₂ → τ' d₁ ≤ τ' d₂ := fun _ _ _ h => padicTauTilde_mono τ h
+  have hp : p.Prime := Fact.out
+  have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
+  refine ⟨padicPhi_continuous τ' hτ' p, padicPhi_injective τ' hτ' p,
+    fun ε M hM => lemma_6_2_iv_approx τ' hτ' p ε M hM, ?_⟩
+  intro ε
+  have hmeas : ∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+      padicCConst τ' hτ' p n * (polyHeight P : ℝ) ^ (-padicCExp τ' n) ≤
+        ‖Polynomial.aeval ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) P‖ :=
+    fun n hn P hP0 hPdeg => proposition_6_5 τ' hτ' hτ'_mono p ε hn P hP0 hPdeg
+  have hmeas_exact : ∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+      exactPadicc τ p n * (polyHeight P : ℝ) ^ (-(exactPadicC τ n : ℝ)) ≤
+        ‖Polynomial.aeval ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) P‖ := by
+    intro n hn P hP0 hPdeg
+    have hc_eq : padicCConst τ' hτ' p n = exactPadicc τ p n := padicCConst_eq_exactPadicc τ hτ p hn
+    have hC_eq : (exactPadicC τ n : ℝ) = padicCExp τ' n := padicCExpRat_eq τ' n
+    rw [← hc_eq, hC_eq]
+    exact hmeas n hn P hP0 hPdeg
+  have htrans : ∀ d ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ d →
+      Polynomial.aeval ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) P ≠ 0 := by
+    intro d hd P hP0 hPdeg hzero
+    have hm := hmeas d hd P hP0 hPdeg
+    rw [hzero, norm_zero] at hm
+    have hc := padicCConst_pos τ' hτ' p hd
+    have hH_pos : (0 : ℝ) < (polyHeight P : ℝ) := by
+      exact_mod_cast EffectiveMahlerTNumbers.polyHeight_pos_of_ne_zero hP0
+    have hrp := Real.rpow_pos_of_pos hH_pos (-padicCExp τ' d)
+    linarith [mul_pos hc hrp]
+  have hw_bounds : ∀ d ≥ 2,
+      ((τ d - 1 : ℕ) : EReal) ≤ padicKoksmaWStar p ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) d ∧
+      padicKoksmaWStar p ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) d ≤
+        padicMahlerW p ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) d := by
+    intro d hd
+    refine ⟨?_, padicKoksmaWStar_le_padicMahlerW p (padicPhi τ' hτ' p ε) d (htrans d (by omega))⟩
+    apply le_sSup
+    refine ⟨((τ d - 1 : ℕ) : ℝ), rfl, ?_⟩
+    have hinf_k : { k : ℕ | padicDeg τ' p k = d }.Infinite := by
+      rw [Set.infinite_iff_exists_gt]
+      intro K
+      rcases padicDeg_frequently_eq τ' hτ' p hd (K + 1) with ⟨k, hk, hdk⟩
+      exact ⟨k, hdk, by omega⟩
+    have hinf_img : ((fun k => ((padicAlpha τ' p ε k : ℤ_[p]) : ℚ_[p])) ''
+        { k : ℕ | padicDeg τ' p k = d }).Infinite :=
+      hinf_k.image (padicAlpha_injective τ' hτ' p ε).injOn
+    refine hinf_img.mono ?_
+    rintro _ ⟨k, hdk, rfl⟩
+    have h61 := lemma_6_1_i τ' hτ' p ε k
+    have h61iii := lemma_6_1_iii τ' hτ' p ε k
+    refine ⟨padicF τ' p ε k, h61.2.2.2.2.1, by rw [h61.2.2.2.1, hdk], h61iii.1, ?_⟩
+    have hH_eq : padicH τ' p ε k = polyHeight (padicF τ' p ε k) := by cases k <;> rfl
+    have hH_ge1 : (1 : ℝ) ≤ (polyHeight (padicF τ' p ε k) : ℝ) := by
+      have hqpos : 1 ≤ padicQ τ' p ε k := pow_pos hp.pos _
+      rw [← hH_eq]
+      exact_mod_cast le_trans (Nat.one_le_pow _ _ hqpos) h61.2.2.2.2.2.2.2.2.1
+    have hH_pos : (0 : ℝ) < (polyHeight (padicF τ' p ε k) : ℝ) := lt_of_lt_of_le zero_lt_one hH_ge1
+    have hτd1 : 1 ≤ τ d := by have := hτ d hd; nlinarith
+    have hexp_eq : -((τ d - 1 : ℕ) : ℝ) - 1 = -(τ d : ℝ) := by
+      have hcast : ((τ d - 1 : ℕ) : ℝ) = (τ d : ℝ) - 1 := by
+        rw [Nat.cast_sub hτd1, Nat.cast_one]
+      linarith
+    rw [hexp_eq]
+    have hτ_le : (τ d : ℝ) ≤ (τ' d : ℝ) := by exact_mod_cast padicTauTilde_ge_self τ hd
+    have hinv_lt1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_iff₀.mpr (Or.inr hp1)
+    have hpow_le : (polyHeight (padicF τ' p ε k) : ℝ) ^ (-(τ' d : ℝ)) ≤
+        (polyHeight (padicF τ' p ε k) : ℝ) ^ (-(τ d : ℝ)) :=
+      Real.rpow_le_rpow_of_exponent_le hH_ge1 (by linarith)
+    have hpow_pos : (0 : ℝ) < (polyHeight (padicF τ' p ε k) : ℝ) ^ (-(τ' d : ℝ)) :=
+      Real.rpow_pos_of_pos hH_pos _
+    have hdist : ‖((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) -
+        ((padicAlpha τ' p ε k : ℤ_[p]) : ℚ_[p])‖ ≤
+        (p : ℝ)⁻¹ * (polyHeight (padicF τ' p ε k) : ℝ) ^ (-(τ' d : ℝ)) := by
+      have := h61iii.2.2
+      rw [hdk, hH_eq] at this
+      exact this
+    exact lt_of_le_of_lt hdist (lt_of_lt_of_le (by nlinarith) hpow_le)
+  refine ⟨⟨?_, ?_⟩, hw_bounds, hmeas_exact⟩
+  · intro n hn
+    exact padicMahlerW_lt_top_of_measure p ((padicPhi τ' hτ' p ε : ℤ_[p]) : ℚ_[p]) n
+      (padicCConst τ' hτ' p n) (padicCExp τ' n)
+      (padicCConst_pos τ' hτ' p hn) (le_of_lt (padicCExp_pos τ' hτ' hn))
+      (hmeas n hn)
+  · intro M N
+    set n := max (max N 2) (Nat.ceil M + 1)
+    have hnN : N ≤ n := le_trans (le_max_left N 2) (le_max_left _ _)
+    have hn2 : 2 ≤ n := le_trans (le_max_right N 2) (le_max_left _ _)
+    have hnM : Nat.ceil M + 1 ≤ n := le_max_right _ _
+    refine ⟨n, hnN, by omega, ?_⟩
+    have hw := hw_bounds n hn2
+    have hMn_le : (M * (n : ℝ) : ℝ) ≤ ((τ n - 1 : ℕ) : ℝ) := by
+      have hM_le : M ≤ (n : ℝ) := le_trans (Nat.le_ceil M) (by exact_mod_cast (by omega : Nat.ceil M ≤ n))
+      have hτn : 4 * n ^ 2 ≤ τ n := hτ n hn2
+      have hτn1 : 1 ≤ τ n := by nlinarith
+      have hnat1 : n * n + 1 ≤ τ n := by nlinarith
+      have hnat : n * n ≤ τ n - 1 := by omega
+      have hnatR : (n : ℝ) * (n : ℝ) ≤ ((τ n - 1 : ℕ) : ℝ) := by exact_mod_cast hnat
+      have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+      nlinarith
+    have hcoe : ((M * (n : ℝ) : ℝ) : EReal) ≤ ((τ n - 1 : ℕ) : EReal) := by
+      exact_mod_cast hMn_le
+    exact le_trans hcoe (le_trans hw.1 hw.2)
+
+/-- Unified main theorem (Theorem 1.1, Corollary 1.2, and Theorem 1.3), matching
+`comparator/Challenge.lean` identically. -/
+theorem theorem_main :
+    ∃ (cApprox : List ℕ → ℕ → ℕ → ℚ)
+      (CF : List ℕ → ℕ → ℚ)
+      (rF : List ℕ → List Bool → ℕ → ℚ)
+      (cpApprox : List ℕ → ℕ → ℕ → ℕ → ℚ)
+      (CpF : List ℕ → ℕ → ℚ)
+      (bF : List ℕ → ℕ → List Bool → ℕ → ℤ),
+      ComputableRat (fun x : List ℕ × ℕ × ℕ => cApprox x.1 x.2.1 x.2.2) ∧
+      ComputableRat₂ CF ∧
+      ComputableRat (fun x : List ℕ × List Bool × ℕ => rF x.1 x.2.1 x.2.2) ∧
+      ComputableRat (fun x : List ℕ × ℕ × ℕ × ℕ => cpApprox x.1 x.2.1 x.2.2.1 x.2.2.2) ∧
+      ComputableRat₂ CpF ∧
+      Computable (fun x : List ℕ × ℕ × List Bool × ℕ => bF x.1 x.2.1 x.2.2.1 x.2.2.2) ∧
+      (∀ (τ : ℕ → ℕ), (∀ d ≥ 2, 4 * d ^ 2 ≤ τ d) →
+        let tauPref : ℕ → List ℕ := fun k => List.ofFn (fun i : Fin k => τ i)
+        let bitPref : (ℕ → Bool) → ℕ → List Bool := fun ε k => List.ofFn (fun i : Fin k => ε i)
+        (∀ n ≥ 1,
+          (0 : ℚ) < exactArchC τ n ∧
+          CF (tauPref (n + 1)) n = exactArchC τ n ∧
+          exactArchC τ n =
+            2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (exactExpE τ n : ℚ) + (n : ℚ) + 3 / 2 ∧
+          (0 : ℝ) < exactArchc τ n ∧
+          (∀ M ≥ 1,
+            let q := cApprox (tauPref (n + 1)) n M
+            (0 : ℚ) < q ∧ (q : ℝ) ≤ exactArchc τ n ∧
+            |exactArchc τ n - (q : ℝ)| < (2 : ℝ)⁻¹ ^ M)) ∧
+        (∀ n ≥ 1,
+          (0 : ℚ) < exactPadicC τ n ∧
+          CpF (tauPref (n + 1)) n = exactPadicC τ n ∧
+          exactPadicC τ n =
+            2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (exactExpE τ n : ℚ) + (n : ℚ) + 5 / 2) ∧
+        (∀ p : ℕ, p.Prime → ∀ n ≥ 1,
+          (0 : ℝ) < exactPadicc τ p n ∧
+          (∀ M ≥ 1,
+            let q := cpApprox (tauPref (n + 1)) p n M
+            (0 : ℚ) < q ∧ (q : ℝ) ≤ exactPadicc τ p n ∧
+            |exactPadicc τ p n - (q : ℝ)| < (2 : ℝ)⁻¹ ^ M)) ∧
+        (∃ (Φ : (ℕ → Bool) → ℝ),
+          Continuous Φ ∧ Function.Injective Φ ∧
+          (∀ ε, (5 : ℝ) / 4 < Φ ε ∧ Φ ε < (7 : ℝ) / 4) ∧
           (∀ ε M, 1 ≤ M →
-            ‖((Φp ε : ℤ_[p]) : ℚ_[p]) -
-              (b p (List.ofFn (fun i : Fin (Lp p M) => ε i)) M : ℚ_[p])‖ < (p : ℝ)⁻¹ ^ M) ∧
+            |Φ ε - (rF (tauPref (M + 2)) (bitPref ε M) M : ℝ)| < (2 : ℝ)⁻¹ ^ M) ∧
           (∀ ε,
-            IsPadicTNumber p ((Φp ε : ℤ_[p]) : ℚ_[p]) ∧
-            (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ∧
-                      padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ≤ padicMahlerW p ((Φp ε : ℤ_[p]) : ℚ_[p]) d) ∧
+            IsRealTNumber (Φ ε) ∧
+            (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ realKoksmaWStar (Φ ε) d ∧
+                      realKoksmaWStar (Φ ε) d ≤ koksmaWStar (Φ ε : ℂ) d ∧
+                      koksmaWStar (Φ ε : ℂ) d ≤ mahlerW (Φ ε : ℂ) d) ∧
             (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-              (cp p n : ℝ) * (polyHeight P : ℝ) ^ (-(Cp n : ℝ)) ≤
-                ‖Polynomial.aeval ((Φp ε : ℤ_[p]) : ℚ_[p]) P‖)))) :=
-  ⟨theorem_1_1_and_cor_1_2_strict τ hτ, theorem_1_3_computable_uniform τ hτ⟩
+              exactArchc τ n * (polyHeight P : ℝ) ^ (-(exactArchC τ n : ℝ)) ≤
+                |Polynomial.aeval (Φ ε) P|)) ∧
+          (let ΦC : (ℕ → Bool) → ℂ := fun ε => (Φ ε : ℂ) + Complex.I;
+            Continuous ΦC ∧ Function.Injective ΦC ∧
+            ∀ ε,
+              let ζ : ℂ := ΦC ε
+              ζ.im ≠ 0 ∧
+              IsComplexTNumber ζ ∧
+              (∀ d ≥ 2, (((τ d - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d)) ∧
+              (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+                (exactArchc τ (2 * n) /
+                  ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (exactArchC τ (2 * n) : ℝ)))) *
+                  (polyHeight P : ℝ) ^ (-(2 * (exactArchC τ (2 * n) : ℝ) + 1)) ≤
+                    ‖Polynomial.aeval ζ P‖))) ∧
+        (∀ (p : ℕ) [Fact p.Prime],
+          ∃ (Φp : (ℕ → Bool) → ℤ_[p]),
+            Continuous Φp ∧ Function.Injective Φp ∧
+            (∀ ε M, 1 ≤ M →
+              ‖((Φp ε : ℤ_[p]) : ℚ_[p]) -
+                (bF (tauPref (M + 2)) p (bitPref ε M) M : ℚ_[p])‖ < (p : ℝ)⁻¹ ^ M) ∧
+            (∀ ε,
+              IsPadicTNumber p ((Φp ε : ℤ_[p]) : ℚ_[p]) ∧
+              (∀ d ≥ 2, ((τ d - 1 : ℕ) : EReal) ≤ padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ∧
+                        padicKoksmaWStar p ((Φp ε : ℤ_[p]) : ℚ_[p]) d ≤ padicMahlerW p ((Φp ε : ℤ_[p]) : ℚ_[p]) d) ∧
+              (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
+                exactPadicc τ p n * (polyHeight P : ℝ) ^ (-(exactPadicC τ n : ℝ)) ≤
+                  ‖Polynomial.aeval ((Φp ε : ℤ_[p]) : ℚ_[p]) P‖)))) := by
+  refine ⟨archCApproxUniform, archCFUniform, archRFUniform,
+    padicCApproxUniform, padicCFUniform, padicBFUniform,
+    computableRat_archCApproxUniform, computableRat₂_archCFUniform, computableRat_archRFUniform,
+    computableRat_padicCApproxUniform, computableRat₂_padicCFUniform, computable_padicBFUniform, ?_⟩
+  intro τ hτ
+  let τ' : ℕ → ℕ := archTauMono τ
+  have hτ' : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ' d := fun d hd =>
+    le_trans (hτ d hd) (Finset.le_sup (f := τ) (Finset.mem_Icc.mpr ⟨hd, le_rfl⟩))
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n hn
+    have hc_eq : archc τ' hτ' n = exactArchc τ n := archc_eq_exactArchc τ hτ hn
+    exact ⟨archCRat_pos hτ' hn, archCFUniform_eq τ hτ n, rfl,
+      hc_eq ▸ archc_pos hτ' hn, fun M _ => archCApproxUniform_spec τ hτ hn M⟩
+  · intro n hn
+    exact ⟨padicCExpRat_pos (padicTauTilde τ) (fun d hd => padicTauTilde_ge_four_sq τ hτ hd) hn,
+      padicCFUniform_eq τ hτ n, rfl⟩
+  · intro p hp n hn
+    haveI : Fact p.Prime := ⟨hp⟩
+    have hc_eq : padicCConst (padicTauTilde τ) (fun d hd => padicTauTilde_ge_four_sq τ hτ hd) p n =
+        exactPadicc τ p n := padicCConst_eq_exactPadicc τ hτ p hn
+    exact ⟨hc_eq ▸ padicCConst_pos (padicTauTilde τ) (fun d hd => padicTauTilde_ge_four_sq τ hτ hd) p hn,
+      fun M _ => padicCApproxUniform_spec τ hτ p hp hn M⟩
+  · rcases arch_exact_core τ hτ with ⟨hcont, hinj, hrange, happrox, hreal, hcomplex⟩
+    refine ⟨archPhi τ', hcont, hinj, hrange, ?_, hreal, hcomplex⟩
+    intro ε M hM
+    rw [archRFUniform_eq τ hτ ε M]
+    exact happrox ε M hM
+  · intro p _
+    let τp := padicTauTilde τ
+    have hτp : ∀ d ≥ 2, 4 * d ^ 2 ≤ τp d := fun d hd => padicTauTilde_ge_four_sq τ hτ hd
+    rcases padic_exact_core τ hτ p with ⟨hcont, hinj, happrox, hpadic⟩
+    refine ⟨padicPhi τp hτp p, hcont, hinj, ?_, hpadic⟩
+    intro ε M hM
+    rw [padicBFUniform_eq τ hτ p ε M]
+    exact happrox ε M hM
 
 /-- **Corollary 1.2(i) (Bugeaud's Problem 10, canonical instance `τ_d = 4 d^2`, `ε = (0, 0, ...)`)**:
 There exists a real Mahler T-number `ξ ∈ (5/4, 7/4)` with formally Turing-computable rational
@@ -691,7 +920,7 @@ theorem corollary_1_2_i :
       funext d; dsimp [τ]; ring
     rw [heq]
     exact hmul.to_comp
-  rcases (theorem_main τ hτ).1 with
+  rcases theorem_1_1_and_cor_1_2_strict τ hτ with
     ⟨Φ, c, C, L, r, _, _, hrange, hpos, hCeq, hcomp, happrox, hreal, _, _, hcomplex⟩
   rcases hcomp hτc with ⟨hc_comp, hC_comp, hL_comp, hr_comp⟩
   let ε0 : ℕ → Bool := fun _ => false

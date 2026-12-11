@@ -325,26 +325,156 @@ lemma c2Padic_inv_le_nat (p : ℕ) [Fact p.Prime] (n d : ℕ) :
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow1 (by positivity)) hnonneg2
   exact le_trans hmul (by push_cast; rfl)
 
-/-- Raw p-adic epoch gating threshold `T_p^{raw}(D)` from (6.5) (computable integer upper bound). -/
-def padicTRaw (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
-  max 2 ((Finset.Ico 1 D).sup fun n =>
-    (2 * c2PadicInvNat p n D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2))
+/-- Exact integer inverse square `(c_1^{(p)}(n, v))^{-2}` from (1.4). -/
+def c1PadicInvSq (p n v : ℕ) : ℕ :=
+  ((n + 1).factorial) ^ 2 * (2 * (n + 1).factorial * p ^ v) ^ (2 * n + 1)
 
-/-- Monotonized p-adic epoch gating threshold `T_p(D) := max_{3 ≤ D' ≤ D} T_p^{raw}(D')`. -/
+/-- Exact integer inverse square `(c_2^{(p)}(n, d))^{-2}` from (6.4). -/
+def c2PadicInvSq (p n d : ℕ) : ℕ :=
+  c1PadicInvSq p n (padicV p d) * 2 ^ ((n + 1) * (2 * n + 3))
+
+lemma c1PadicInvSq_pos (p : ℕ) [Fact p.Prime] (n v : ℕ) : 1 ≤ c1PadicInvSq p n v := by
+  unfold c1PadicInvSq
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  have hf : 0 < (n + 1).factorial := Nat.factorial_pos (n + 1)
+  exact Nat.succ_le_of_lt (by positivity)
+
+lemma c2PadicInvSq_pos (p : ℕ) [Fact p.Prime] (n d : ℕ) : 1 ≤ c2PadicInvSq p n d := by
+  unfold c2PadicInvSq
+  have h1 : 0 < c1PadicInvSq p n (padicV p d) := c1PadicInvSq_pos p n (padicV p d)
+  exact Nat.succ_le_of_lt (by positivity)
+
+lemma c1Padic_inv_sq_eq (p : ℕ) [Fact p.Prime] (n v : ℕ) :
+    ((c1Padic p n v)⁻¹) ^ 2 = (c1PadicInvSq p n v : ℝ) := by
+  unfold c1Padic c1PadicInvSq
+  rw [inv_inv, mul_pow]
+  have hbase : (0 : ℝ) ≤ 2 * (Nat.factorial (n + 1) : ℝ) * (p : ℝ) ^ v := by positivity
+  rw [← Real.rpow_natCast (_ ^ _), ← Real.rpow_mul hbase]
+  have hexp : ((n : ℝ) + 1 / 2) * (2 : ℕ) = ((2 * n + 1 : ℕ) : ℝ) := by push_cast; ring
+  rw [hexp, Real.rpow_natCast]
+  push_cast
+  ring
+
+lemma c2Padic_inv_sq_eq (p : ℕ) [Fact p.Prime] (n d : ℕ) :
+    ((c2Padic p n d)⁻¹) ^ 2 = (c2PadicInvSq p n d : ℝ) := by
+  unfold c2Padic c2PadicInvSq
+  rw [mul_inv, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2), inv_inv, mul_pow,
+    c1Padic_inv_sq_eq p n (padicV p d)]
+  rw [← Real.rpow_natCast ((2 : ℝ) ^ _), ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+  have hexp : ((n + 1 : ℝ) * ((n : ℝ) + 3 / 2)) * (2 : ℕ) = (((n + 1) * (2 * n + 3) : ℕ) : ℝ) := by
+    push_cast; ring
+  rw [hexp, Real.rpow_natCast]
+  push_cast
+  ring
+
+lemma padicTTerm_exists {t2 : ℕ} (ht2 : 1 ≤ t2) (p D n : ℕ) :
+    ∃ K : ℕ, (4 * c2PadicInvSq p n D) ^ (D + 2) ≤ K ^ t2 :=
+  ⟨(4 * c2PadicInvSq p n D) ^ (D + 2), Nat.le_self_pow (by omega) _⟩
+
+/-- Exact ceiling `⌈(2 / c_2^{(p)}(n, D))^{2(D + 2) / t_2}⌉` via exact integer powering. -/
+def padicTTerm (t2 p D n : ℕ) : ℕ :=
+  if ht2 : 1 ≤ t2 then Nat.find (padicTTerm_exists ht2 p D n) else 2
+
+lemma padicTTerm_eq_ceil {t2 : ℕ} (ht2 : 1 ≤ t2) (p : ℕ) [Fact p.Prime] (D n : ℕ) :
+    padicTTerm t2 p D n =
+      Nat.ceil ((2 / c2Padic p n D) ^ (2 * ((D : ℝ) + 2) / (t2 : ℝ))) := by
+  have hc2_pos : 0 < c2Padic p n D := c2Padic_pos p n D
+  have ht2_pos : (0 : ℝ) < (t2 : ℝ) := by exact_mod_cast (by omega : 0 < t2)
+  set X : ℝ := 2 / c2Padic p n D
+  have hX_nonneg : 0 ≤ X := by positivity
+  have hX_sq : X ^ 2 = ((4 * c2PadicInvSq p n D : ℕ) : ℝ) := by
+    change (2 / c2Padic p n D) ^ 2 = _
+    rw [div_eq_mul_inv, mul_pow, c2Padic_inv_sq_eq p n D]
+    push_cast
+    ring
+  have hiff : ∀ K : ℕ,
+      (4 * c2PadicInvSq p n D) ^ (D + 2) ≤ K ^ t2 ↔
+        X ^ (2 * ((D : ℝ) + 2) / (t2 : ℝ)) ≤ (K : ℝ) := by
+    intro K
+    rw [← Real.rpow_le_rpow_iff (Real.rpow_nonneg hX_nonneg _) (Nat.cast_nonneg K) ht2_pos,
+      ← Real.rpow_mul hX_nonneg, div_mul_cancel₀ _ ht2_pos.ne',
+      show (2 * ((D : ℝ) + 2)) = ((2 * (D + 2) : ℕ) : ℝ) by push_cast; ring,
+      Real.rpow_natCast, Real.rpow_natCast, pow_mul, hX_sq]
+    exact_mod_cast Iff.rfl
+  unfold padicTTerm
+  rw [dif_pos ht2]
+  apply le_antisymm
+  · exact Nat.find_min' _ ((hiff _).mpr (Nat.le_ceil _))
+  · exact Nat.ceil_le.mpr ((hiff _).mp (Nat.find_spec (padicTTerm_exists ht2 p D n)))
+
+/-- Exact p-adic epoch gating threshold `T_p(D)` from (6.5) (without extra monotonization). -/
 def padicT (τ : ℕ → ℕ) (p D : ℕ) : ℕ :=
-  max 2 ((Finset.Icc 3 D).sup (padicTRaw τ p))
+  max 2 ((Finset.Ico 1 D).sup (padicTTerm (τ 2) p D))
 
 lemma padicT_ge_two (τ : ℕ → ℕ) (p D : ℕ) : 2 ≤ padicT τ p D :=
   le_max_left 2 _
 
-lemma padicT_mono (τ : ℕ → ℕ) (p : ℕ) {D₁ D₂ : ℕ} (h12 : D₁ ≤ D₂) :
-    padicT τ p D₁ ≤ padicT τ p D₂ := by
-  unfold padicT
-  exact max_le_max_left 2 (Finset.sup_mono (Finset.Icc_subset_Icc_right h12))
+lemma padicV_eq_exactPadicV (p : ℕ) [Fact p.Prime] (d : ℕ) :
+    padicV p d = exactPadicV p d := by
+  have hp : p.Prime := Fact.out
+  have hne : { v : ℕ | 1 ≤ v ∧ exactPadeBp p (d - 1) d ^ (2 * d ^ 2) ≤ p ^ v }.Nonempty :=
+    ⟨padicV p d, padicV_pos p d, le_trans (Nat.le_pow_clog hp.one_lt _)
+      (Nat.pow_le_pow_right hp.pos (le_max_right 1 _))⟩
+  unfold exactPadicV
+  apply le_antisymm
+  · apply le_csInf hne
+    rintro v ⟨hv1, hv2⟩
+    exact max_le hv1 ((Nat.clog_le_iff_le_pow hp.one_lt).mpr hv2)
+  · exact Nat.sInf_le ⟨padicV_pos p d, le_trans (Nat.le_pow_clog hp.one_lt _)
+      (Nat.pow_le_pow_right hp.pos (le_max_right 1 _))⟩
 
-lemma padicTRaw_le_padicT (τ : ℕ → ℕ) (p : ℕ) {D : ℕ} (hD : 3 ≤ D) :
-    padicTRaw τ p D ≤ padicT τ p D :=
-  le_trans (Finset.le_sup (f := padicTRaw τ p) (Finset.mem_Icc.mpr ⟨hD, le_rfl⟩)) (le_max_right 2 _)
+lemma padicK_eq_exactPadicK (p : ℕ) [Fact p.Prime] (d : ℕ) :
+    padicK p d = exactPadicK p d := by
+  have hk := padicK_spec p d
+  rcases exists_unique_padic_k p (padicV p d) with ⟨k₀, _, hk₀⟩
+  have huniq : ∀ {a b},
+      (1 ≤ a ∧ a ≤ (auxPrime p) ^ 2 - 1 ∧ (1 + a * p ^ padicV p d) % (auxPrime p) ^ 2 = auxPrime p) →
+      (1 ≤ b ∧ b ≤ (auxPrime p) ^ 2 - 1 ∧ (1 + b * p ^ padicV p d) % (auxPrime p) ^ 2 = auxPrime p) →
+      a = b := fun ha hb => (hk₀ _ ha).trans (hk₀ _ hb).symm
+  have hset : { k : ℕ | 1 ≤ k ∧ k ≤ (exactAuxPrime p) ^ 2 - 1 ∧
+      (1 + k * p ^ exactPadicV p d) % (exactAuxPrime p) ^ 2 = exactAuxPrime p } = {padicK p d} := by
+    ext k
+    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+    rw [← padicV_eq_exactPadicV p d]
+    exact ⟨fun h => huniq h hk, fun h => h ▸ hk⟩
+  unfold exactPadicK
+  rw [hset, csInf_singleton]
+
+lemma padicU_eq_exactPadicU (p : ℕ) [Fact p.Prime] (d : ℕ) :
+    padicU p d = exactPadicU p d := by
+  unfold padicU exactPadicU
+  rw [padicK_eq_exactPadicK p d, padicV_eq_exactPadicV p d]
+
+lemma c2Padic_eq_exactC2Padic (p : ℕ) [Fact p.Prime] (n d : ℕ) :
+    c2Padic p n d = exactC2Padic p n d := by
+  unfold c2Padic exactC2Padic
+  rw [padicV_eq_exactPadicV p d]
+  rfl
+
+lemma padicT_eq_exactPadicT {τ : ℕ → ℕ} (hτ2 : 1 ≤ τ 2) (p : ℕ) [Fact p.Prime]
+    {D : ℕ} (hD : 3 ≤ D) : padicT τ p D = exactPadicT τ p D := by
+  have hsup : (Finset.Ico 1 D).sup (padicTTerm (τ 2) p D) = exactPadicT τ p D := by
+    unfold exactPadicT
+    refine Finset.sup_congr rfl fun n _ => ?_
+    rw [padicTTerm_eq_ceil hτ2 p D n, c2Padic_eq_exactC2Padic p n D]
+  have hge2 : 2 ≤ exactPadicT τ p D := by
+    have hmem : 1 ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
+    have hc2_pos : 0 < exactC2Padic p 1 D := c2Padic_eq_exactC2Padic p 1 D ▸ c2Padic_pos p 1 D
+    have hc2_lt1 : exactC2Padic p 1 D < 1 := c2Padic_eq_exactC2Padic p 1 D ▸ c2Padic_lt_one p 1 D
+    have hbase : (1 : ℝ) < 2 / exactC2Padic p 1 D := by
+      rw [one_lt_div hc2_pos]
+      linarith
+    have hexp : (0 : ℝ) < 2 * ((D : ℝ) + 2) / (τ 2 : ℝ) := by
+      have : (0 : ℝ) < (τ 2 : ℝ) := by exact_mod_cast (by omega : 0 < τ 2)
+      positivity
+    have hrpow : (1 : ℝ) < (2 / exactC2Padic p 1 D) ^ (2 * ((D : ℝ) + 2) / (τ 2 : ℝ)) :=
+      Real.one_lt_rpow hbase hexp
+    have hceil : 1 < Nat.ceil ((2 / exactC2Padic p 1 D) ^ (2 * ((D : ℝ) + 2) / (τ 2 : ℝ))) :=
+      Nat.lt_ceil.mpr (by simpa using hrpow)
+    exact le_trans (by omega) (Finset.le_sup (f := fun n =>
+      Nat.ceil ((2 / exactC2Padic p n D) ^ (2 * ((D : ℝ) + 2) / (τ 2 : ℝ)))) hmem)
+  unfold padicT
+  rw [hsup, Nat.max_eq_right hge2]
 
 /-- Equation (6.6): Lower bound on `T_p(D)^{τ_2 / (2(n + 3/2))}`. -/
 lemma padicT_rpow_ge (τ : ℕ → ℕ) (hτ2 : 16 ≤ τ 2) (p : ℕ) [Fact p.Prime]
@@ -358,81 +488,73 @@ lemma padicT_rpow_ge (τ : ℕ → ℕ) (hτ2 : 16 ≤ τ 2) (p : ℕ) [Fact p.P
   have hn32_pos : (0 : ℝ) < 2 * ((n : ℝ) + 3 / 2) := by positivity
   have hT_ge1 : (1 : ℝ) ≤ (padicT τ p D : ℝ) := by
     exact_mod_cast le_trans (by norm_num : 1 ≤ 2) (padicT_ge_two τ p D)
-  have hmem : n ∈ Finset.Ico 1 D := Finset.mem_Ico.mpr ⟨hn1, hnD⟩
-  set q : ℕ := (2 * (D + 2) + τ 2 - 1) / τ 2
-  have hterm_le : (2 * c2PadicInvNat p n D) ^ q ≤ padicT τ p D := by
-    have h1 := Finset.le_sup (f := fun m =>
-      (2 * c2PadicInvNat p m D) ^ ((2 * (D + 2) + τ 2 - 1) / τ 2)) hmem
-    exact le_trans h1 (le_trans (le_max_right 2 _) (padicTRaw_le_padicT τ p hD))
-  have h2c_le : 2 / c2Padic p n D ≤ (2 * c2PadicInvNat p n D : ℝ) := by
-    rw [div_eq_mul_inv]
-    have hinv := c2Padic_inv_le_nat p n D
-    push_cast
-    linarith
-  have h2c_ge1 : (1 : ℝ) ≤ (2 * c2PadicInvNat p n D : ℝ) := by
-    have := c2PadicInvNat_pos p n D
-    exact_mod_cast (by omega : 1 ≤ 2 * c2PadicInvNat p n D)
-  have hexp_le_q : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) ≤ (q : ℝ) := by
-    rw [div_le_iff₀ hτ2_pos]
-    have hnat : 2 * (D + 2) ≤ q * τ 2 := by
-      have hdm : τ 2 * q + (2 * (D + 2) + τ 2 - 1) % τ 2 = 2 * (D + 2) + τ 2 - 1 :=
-        Nat.div_add_mod (2 * (D + 2) + τ 2 - 1) (τ 2)
-      have hmod : (2 * (D + 2) + τ 2 - 1) % τ 2 < τ 2 := Nat.mod_lt _ (by omega)
-      have : τ 2 * q = q * τ 2 := mul_comm _ _
-      omega
-    have hR : (2 * (D + 2) : ℝ) ≤ (q : ℝ) * (τ 2 : ℝ) := by exact_mod_cast hnat
-    linarith
+  have hterm_le : padicTTerm (τ 2) p D n ≤ padicT τ p D :=
+    le_trans (Finset.le_sup (f := padicTTerm (τ 2) p D) (Finset.mem_Ico.mpr ⟨hn1, hnD⟩)) (le_max_right _ _)
   have hbase_le : (2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) ≤ (padicT τ p D : ℝ) := by
-    calc (2 / c2Padic p n D) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ))
-        ≤ ((2 * c2PadicInvNat p n D : ℕ) : ℝ) ^ ((2 * ((D : ℝ) + 2)) / (τ 2 : ℝ)) := by
-          refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
-          simpa [Nat.cast_mul] using h2c_le
-      _ ≤ ((2 * c2PadicInvNat p n D : ℕ) : ℝ) ^ (q : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by simpa [Nat.cast_mul] using h2c_ge1) hexp_le_q
-      _ = (((2 * c2PadicInvNat p n D) ^ q : ℕ) : ℝ) := by
-          rw [Real.rpow_natCast, Nat.cast_pow]
-      _ ≤ (padicT τ p D : ℝ) := by exact_mod_cast hterm_le
-  have hexp_pos : 0 < (τ 2 : ℝ) / (2 * ((D : ℝ) + 2)) := div_pos hτ2_pos hD2_pos
+    rw [padicTTerm_eq_ceil (by omega) p D n] at hterm_le
+    exact le_trans (Nat.le_ceil _) (by exact_mod_cast hterm_le)
   have hpart1 : 2 / c2Padic p n D ≤ (padicT τ p D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) := by
-    have hr := Real.rpow_le_rpow (Real.rpow_nonneg (by positivity) _) hbase_le (le_of_lt hexp_pos)
-    rw [← Real.rpow_mul (by positivity)] at hr
-    have hcancel : (2 * ((D : ℝ) + 2)) / (τ 2 : ℝ) * ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) = 1 := by
-      field_simp [ne_of_gt hτ2_pos, ne_of_gt hD2_pos]
-    rw [hcancel, Real.rpow_one] at hr
-    exact hr
+    have hpow := Real.rpow_le_rpow (by positivity) hbase_le (div_nonneg hτ2_pos.le hD2_pos.le)
+    rw [← Real.rpow_mul (by positivity)] at hpow
+    have hmul : 2 * ((D : ℝ) + 2) / (τ 2 : ℝ) * ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) = 1 := by field_simp
+    rwa [hmul, Real.rpow_one] at hpow
   have hpart2 : (padicT τ p D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((D : ℝ) + 2))) ≤
       (padicT τ p D : ℝ) ^ ((τ 2 : ℝ) / (2 * ((n : ℝ) + 3 / 2))) := by
-    refine Real.rpow_le_rpow_of_exponent_le hT_ge1 ?_
-    refine div_le_div_of_nonneg_left (le_of_lt hτ2_pos) hn32_pos ?_
-    have hnD_R : (n : ℝ) ≤ (D : ℝ) := by exact_mod_cast le_of_lt hnD
+    apply Real.rpow_le_rpow_of_exponent_le hT_ge1
+    apply div_le_div_of_nonneg_left hτ2_pos.le hn32_pos
+    have : (n : ℝ) + 1 ≤ (D : ℝ) := by exact_mod_cast hnD
     linarith
   exact ⟨hpart1, hpart2⟩
 
-/-- Initial exponent `e_1^{(p)} ≥ 1` satisfying `(p^{2 e_1})^4 ≥ 2 / c_2^{(p)}(1, 2)`. -/
-def padicE1 (p : ℕ) : ℕ :=
-  max 1 (Nat.clog p (2 * c2PadicInvNat p 1 2))
+lemma padicE1_exists {p : ℕ} (hp : 2 ≤ p) :
+    ∃ e : ℕ, 1 ≤ e ∧ 4 * c2PadicInvSq p 1 2 ≤ p ^ (16 * e) := by
+  refine ⟨4 * c2PadicInvSq p 1 2 + 1, by omega, ?_⟩
+  set N := 4 * c2PadicInvSq p 1 2
+  have h1 : N < 2 ^ (N + 1) := lt_trans (by omega) Nat.lt_two_pow_self
+  have h2 : 2 ^ (N + 1) ≤ p ^ (N + 1) := Nat.pow_le_pow_left hp _
+  have h3 : p ^ (N + 1) ≤ p ^ (16 * (N + 1)) := Nat.pow_le_pow_right (by omega) (by omega)
+  omega
 
-lemma padicE1_pos (p : ℕ) : 1 ≤ padicE1 p :=
-  le_max_left 1 _
+/-- Exact least initial exponent `e_1^{(p)} ≥ 1` satisfying `(p^{2 e_1})^4 ≥ 2 / c_2^{(p)}(1, 2)`. -/
+def padicE1 (p : ℕ) : ℕ :=
+  if hp : 2 ≤ p then Nat.find (padicE1_exists hp) else 1
+
+lemma padicE1_pred_iff (p : ℕ) [Fact p.Prime] (e : ℕ) :
+    4 * c2PadicInvSq p 1 2 ≤ p ^ (16 * e) ↔
+      2 / c2Padic p 1 2 ≤ ((p : ℝ) ^ (2 * e)) ^ 4 := by
+  have hc2_pos : 0 < c2Padic p 1 2 := c2Padic_pos p 1 2
+  symm
+  rw [← sq_le_sq₀ (by positivity) (by positivity), div_eq_mul_inv, mul_pow,
+    c2Padic_inv_sq_eq p 1 2, ← pow_mul, ← pow_mul]
+  norm_num
+  rw [show 2 * e * 8 = 16 * e by ring]
+  exact_mod_cast Iff.rfl
+
+lemma padicE1_pos (p : ℕ) : 1 ≤ padicE1 p := by
+  unfold padicE1
+  split_ifs with hp
+  · exact (Nat.find_spec (padicE1_exists hp)).1
+  · exact le_rfl
 
 lemma padicE1_spec (p : ℕ) [Fact p.Prime] :
     2 / c2Padic p 1 2 ≤ ((p : ℝ) ^ (2 * padicE1 p)) ^ 4 := by
-  have hp : p.Prime := Fact.out
-  have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.one_le
-  set N := 2 * c2PadicInvNat p 1 2
-  have h1 : 2 / c2Padic p 1 2 ≤ (N : ℝ) := by
-    rw [div_eq_mul_inv]
-    have hinv := c2Padic_inv_le_nat p 1 2
-    dsimp [N]
-    push_cast
-    linarith
-  have h2 : (N : ℝ) ≤ (p : ℝ) ^ Nat.clog p N := by exact_mod_cast Nat.le_pow_clog hp.one_lt N
-  have h3 : (p : ℝ) ^ Nat.clog p N ≤ (p : ℝ) ^ padicE1 p :=
-    pow_le_pow_right₀ hp1 (le_max_right 1 _)
-  have h4 : (p : ℝ) ^ padicE1 p ≤ ((p : ℝ) ^ (2 * padicE1 p)) ^ 4 := by
-    rw [← pow_mul]
-    exact pow_le_pow_right₀ hp1 (by omega)
-  exact le_trans h1 (le_trans h2 (le_trans h3 h4))
+  have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
+  have h := (Nat.find_spec (padicE1_exists hp)).2
+  rw [padicE1, dif_pos hp]
+  exact (padicE1_pred_iff p _).mp h
+
+lemma padicE1_eq_exactPadicE1 (p : ℕ) [Fact p.Prime] :
+    padicE1 p = exactPadicE1 p := by
+  have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
+  have hne : { e : ℕ | 1 ≤ e ∧ 2 / exactC2Padic p 1 2 ≤ ((p : ℝ) ^ (2 * e)) ^ 4 }.Nonempty :=
+    ⟨padicE1 p, padicE1_pos p, c2Padic_eq_exactC2Padic p 1 2 ▸ padicE1_spec p⟩
+  unfold exactPadicE1
+  apply le_antisymm
+  · have hmem := Nat.sInf_mem hne
+    rw [padicE1, dif_pos hp]
+    refine Nat.find_min' (padicE1_exists hp) ⟨hmem.1, (padicE1_pred_iff p _).mpr ?_⟩
+    simpa only [c2Padic_eq_exactC2Padic p 1 2] using hmem.2
+  · exact Nat.sInf_le ⟨padicE1_pos p, c2Padic_eq_exactC2Padic p 1 2 ▸ padicE1_spec p⟩
 
 /-! ## Part 2: Epoch-Gated Degree Sequence and Recursive Envelopes (Subsections 6.1–6.2) -/
 
@@ -583,24 +705,28 @@ lemma padicHLow_ge_add_four (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤
     rw [Nat.succ_eq_add_one] at hlt
     omega
 
-/-- Epoch gating invariant: whenever `3 ≤ D_k`, we already have `T_p(D_k) ≤ H_low_k`. -/
+/-- Epoch gating invariant: whenever `3 ≤ D ≤ D_k`, we already have `T_p(D) ≤ H_low_k`. -/
 lemma padicT_le_padicHLow_of_three_le_D (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
-    (p : ℕ) [Fact p.Prime] (k : ℕ) (hD : 3 ≤ padicD τ p k) :
-    padicT τ p (padicD τ p k) ≤ padicHLow τ p k := by
+    (p : ℕ) [Fact p.Prime] (k : ℕ) :
+    ∀ D, 3 ≤ D → D ≤ padicD τ p k → padicT τ p D ≤ padicHLow τ p k := by
   induction k with
   | zero =>
-    simp [padicD, padicEpoch, padicEpochInit] at hD
+    intro D _ hle
+    simp [padicD, padicEpoch, padicEpochInit] at hle
+    omega
   | succ k ih =>
+    intro D hD hle
     have hHle : padicHLow τ p k ≤ padicHLow τ p (k + 1) :=
       le_of_lt (padicHLow_strictMono τ hτ p (Nat.lt_succ_self k))
-    change padicT τ p (padicEpochStep τ p (padicEpoch τ p k)).D ≤ padicHLow τ p (k + 1)
-    change 3 ≤ (padicEpochStep τ p (padicEpoch τ p k)).D at hD
-    simp only [padicEpochStep] at hD ⊢
-    split_ifs at hD ⊢ with h1 h2
-    · exact le_trans (ih hD) hHle
-    · exact le_trans (ih hD) hHle
+    change D ≤ (padicEpochStep τ p (padicEpoch τ p k)).D at hle
+    simp only [padicEpochStep] at hle
+    split_ifs at hle with h1 h2
+    · exact le_trans (ih D hD hle) hHle
+    · exact le_trans (ih D hD hle) hHle
     · push Not at h2
-      exact le_trans h2 hHle
+      rcases lt_or_eq_of_le hle with hlt | rfl
+      · exact le_trans (ih D hD (Nat.le_of_lt_succ hlt)) hHle
+      · exact le_trans h2 hHle
 
 /-- Lemma 6.2(iii) (envelope form): if `d_{k+1} ≥ 3`, then `T_p(d_{k+1}) ≤ H_low_k`. -/
 lemma padicT_le_padicHLow_prev (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
@@ -612,8 +738,7 @@ lemma padicT_le_padicHLow_prev (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 
     · exact ⟨rfl, by omega⟩
     · omega
     · omega
-  have hD3 : 3 ≤ padicD τ p k := by omega
-  exact le_trans (padicT_mono τ p hstep.2) (padicT_le_padicHLow_of_three_le_D τ hτ p k hD3)
+  exact padicT_le_padicHLow_of_three_le_D τ hτ p k (padicDeg τ p (k + 1)) hd hstep.2
 
 /-- Lemma 6.2 (Epoch termination): every epoch `E ≥ 2` is reached. -/
 lemma padicD_surj_ge_two (τ : ℕ → ℕ) (hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d)
