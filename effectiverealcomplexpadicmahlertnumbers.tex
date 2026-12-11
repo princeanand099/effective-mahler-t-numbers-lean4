@@ -1,0 +1,1269 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumerate}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\definecolor{linkblue}{RGB}{20,60,140}
+\definecolor{citegreen}{RGB}{20,115,55}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=citegreen,
+  urlcolor=linkblue,
+  pdftitle={Effective Constructions of Real, Complex, and p-Adic Mahler T-Numbers},
+  pdfauthor={Prince Anand}
+]{hyperref}
+
+\pagestyle{plain}
+\numberwithin{equation}{section}
+\allowdisplaybreaks[1]
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{example*}{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{remark*}{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Zp}{\mathbb{Z}_p}
+\newcommand{\Qp}{\mathbb{Q}_p}
+\newcommand{\cont}{\operatorname{cont}}
+\newcommand{\den}{\operatorname{den}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\low}{\mathrm{low}}
+\newcommand{\high}{\mathrm{high}}
+
+\begin{document}
+\begin{center}
+  {\LARGE Effective Constructions of Real, Complex, and $p$-Adic Mahler $T$-Numbers\par}
+  \vspace{1em}
+  {\large Prince Anand\par}
+  \vspace{0.5em}
+  {\normalsize December 2026\par}
+\end{center}
+\vspace{0.8em}
+\begin{quote}\small
+\noindent\textbf{Abstract.} We give effective proofs of the existence of Mahler $T$-numbers in $\R$, $\C \setminus \R$, and $\Qp$ for every prime $p$, resolving Problem~10 of Bugeaud's monograph and giving effective counterparts to Schmidt's and Schlickewei's theorems. Using algebraic Hermite--Pad\'e approximants to $(1-z)^{r/d}$, we obtain archimedean and $p$-adic linear independence measures for powers of binomial roots with height exponents depending only on the degree. Embedding dyadic rational and $p$-adic translates into epoch-gated trees yields uniformly computable Cantor sets of real, non-real complex, and $p$-adic $T$-numbers with prescribed superlinear growth of $w_d^*$ and transcendence measures in every degree.
+\end{quote}
+\vspace{0.6em}
+
+\section{Introduction}\label{sec:intro}
+
+In 1932 Mahler~\cite{Mahler1932a} partitioned the complex numbers into four disjoint classes $A$, $S$, $T$, and $U$ according to the quality of their approximation by roots of integer polynomials, and in 1935 he introduced the analogous classification of the $p$-adic numbers~\cite{Mahler1935}. In 1939 Koksma~\cite{Koksma1939} proposed an equivalent classification in terms of direct approximation by algebraic numbers. For a nonzero integer polynomial $P(X) = \sum_{j=0}^{n} a_j X^j \in \Z[X]$, let $H(P) := \max_{0 \le j \le n} |a_j|$ denote its naive height; for an algebraic number $\alpha$, let $H(\alpha)$ denote the naive height of its primitive minimal polynomial over $\Z$ with positive leading coefficient.
+
+For $\xi \in \C$ and an integer $n \ge 1$, let $w_n(\xi)$ be the supremum of the real numbers $w$ such that $0 < |P(\xi)| < H(P)^{-w}$ has infinitely many solutions in nonzero polynomials $P \in \Z[X]$ of degree at most $n$, and let $w_n^*(\xi)$ be the supremum of the real numbers $w$ such that $0 < |\xi - \alpha| < H(\alpha)^{-w-1}$ has infinitely many solutions in algebraic numbers $\alpha \in \C$ of degree at most $n$. For $\xi \in \R$, write $w_n^{*,\R}(\xi)$ for the same supremum restricted to real algebraic numbers $\alpha \in \R$ of degree at most $n$; from $\R \subset \C$ we have $w_n^{*,\R}(\xi) \le w_n^*(\xi)$ immediately (equality holds by~\cite[Lemma~3.1]{Bugeaud2004}, though only the inequality is needed below). Setting $w(\xi) := \limsup_{n \to \infty} w_n(\xi)/n$, one calls $\xi$ an $A$-number (algebraic) if $w(\xi) = 0$; an $S$-number if $0 < w(\xi) < \infty$; a $T$-number if $w(\xi) = \infty$ while $w_n(\xi) < \infty$ for every $n \ge 1$; and a $U$-number if $w_n(\xi) = \infty$ for some $n \ge 1$. Koksma~\cite{Koksma1939} proved that the classes $A^*, S^*, T^*, U^*$ defined via $w_n^*(\xi)$ coincide with $A, S, T, U$, respectively, and Mahler~\cite{Mahler1932a} showed that any two algebraically dependent transcendental numbers belong to the same class.
+
+Similarly, for a prime $p$, let $|\cdot|_p$ be the standard $p$-adic absolute value on $\Qp$ normalized by $|p|_p = p^{-1}$, with valuation $v_p$ satisfying $|x|_p = p^{-v_p(x)}$ for $x \in \Qp^{\times}$. Following Mahler~\cite{Mahler1935} and Bugeaud~\cite[Section~9.3]{Bugeaud2004}, for $\xi \in \Qp$ and $n \ge 1$, let $w_n(\xi)$ be the supremum of the real numbers $w$ such that $0 < |P(\xi)|_p < H(P)^{-w-1}$ has infinitely many solutions in nonzero $P \in \Z[X]$ of degree at most $n$, and let $w_n^*(\xi)$ be the supremum of the real numbers $w$ such that $0 < |\xi - \alpha|_p < H(\alpha)^{-w-1}$ has infinitely many solutions in algebraic numbers $\alpha \in \Qp$ of degree at most $n$. (The shift by $-1$ in the exponent of $H(P)$ ensures that $w_n(\xi) = w_n^*(\xi) = n$ for Haar-almost all $\xi \in \Qp$ and does not alter the classes.) Setting $w(\xi) := \limsup_{n \to \infty} w_n(\xi)/n$ partitions $\Qp$ into $p$-adic $A$-, $S$-, $T$-, and $U$-numbers by the same four conditions, and again the Mahler and Koksma classes coincide~\cite[Section~9.3]{Bugeaud2004}.
+
+While Mahler~\cite{Mahler1932b} proved that Lebesgue-almost all real numbers are $S$-numbers (with Sprind\v{z}uk~\cite{Sprindzuk1969} confirming Mahler's conjecture that $w_n(\xi) = n$ almost everywhere in $\R$, along with its complex and $p$-adic counterparts), and LeVeque~\cite{LeVeque1953} constructed $U$-numbers of every prescribed index, the existence of $T$-numbers remained open for nearly forty years until W.~M.~Schmidt~\cite{Schmidt1970,Schmidt1971} proved in 1968--1971 that real $T$-numbers exist. A decade later, Schlickewei~\cite{Schlickewei1981} adapted Schmidt's method to prove that $p$-adic $T$-numbers exist for every prime $p$ (see also Pejkovi\'c~\cite{Pejkovic2013} for refinements of the relation between $w_n$ and $w_n^*$ in $\Qp$). Both constructions, however, are fundamentally ineffective: to prevent low-degree polynomials from approximating the limit $\xi$ too closely, they rely on Wirsing's theorem~\cite{Wirsing1961} or the Subspace Theorem (and its $p$-adic counterpart), whose implicit constants cannot be computed. As Mahler noted in his 1982 retrospective~\cite{Mahler1982}, no constructed example of a $T$-number was known; the question was recorded as Problem~10 in Bugeaud's monograph~\cite{Bugeaud2004}: \emph{Give an effective proof of the existence of $T$-numbers} (see also Baker~\cite[Chapter~8]{Baker1975}).
+
+In this paper we resolve Problem~10 of~\cite{Bugeaud2004} and give a unified effective construction of Mahler $T$-numbers across all completions of $\Q$: real $T$-numbers in $\R$, non-real complex $T$-numbers in $\C \setminus \R$, and $p$-adic $T$-numbers in $\Qp$ for every prime $p$. In each setting we obtain a Cantor set of continuum many $T$-numbers with uniform transcendence measures in every degree and prescribed superlinear growth of the approximation exponents, via fixed total Turing-computable finite-prefix maps.
+
+To state this uniformity precisely, write $\N := \{1,2,3,\dots\}$ and $\N_0 := \{0,1,2,\dots\}$, and let $\N_0^*$ and $\{0,1\}^*$ denote the sets of finite tuples over $\N_0$ and $\{0,1\}$. A $\Q$-valued map is \emph{total Turing-computable} if its reduced numerator in $\Z$ and positive denominator in $\N$ are total Turing-computable. For any sequence $\tau = (\tau_d)_{d \ge 2}$ in $\N_0$ and integer $L \ge 1$, set $\tau_{\le L} := (\tau_2,\dots,\tau_L) \in \N_0^{\max(0,L-1)}$ (the empty tuple for $L = 1$). Equip $\{0,1\}^{\N}$ with the product topology, write $\varepsilon = (\varepsilon_2,\varepsilon_3,\dots)$, and put $\varepsilon|_M := (\varepsilon_2,\dots,\varepsilon_{M+1}) \in \{0,1\}^M$ for $M \ge 1$. Since $\{0,1\}^{\N}$ is compact, perfect, totally disconnected, and of cardinality $2^{\aleph_0}$, every continuous injection from $\{0,1\}^{\N}$ into a Hausdorff space is a homeomorphism onto a Cantor set of cardinality $2^{\aleph_0}$.
+
+\begin{theorem}\label{thm:arch}
+There exist fixed total Turing-computable maps
+\[
+  C_F \colon \N_0^* \times \N \to \Q, \qquad
+  c_F \colon \N_0^* \times \N \times \N \to \Q, \qquad
+  r_F \colon \N_0^* \times \{0,1\}^* \times \N \to \Q
+\]
+such that for every integer sequence $\tau = (\tau_d)_{d \ge 2}$ with $\tau_d \ge 4d^2$ for all $d \ge 2$ (with no computability hypothesis on $\tau$), letting $\tilde{\tau}_d := \max_{2 \le j \le d} \tau_j$ and letting $(C_n)_{n \ge 1}$ and $(c_n)_{n \ge 1}$ be defined by~\eqref{eq:arch-Cn} and~\eqref{eq:arch-cn} in terms of $(\tilde{\tau}_d)_{d \ge 2}$, the following hold:
+\begin{enumerate}[(a)]
+  \item For all integers $n, M \ge 1$, we have $C_F(\tau_{\le n}, n) = C_n > 0$, $c_n > 0$, $0 < c_F(\tau_{\le n}, n, M) \le c_n$, and $|c_n - c_F(\tau_{\le n}, n, M)| < 2^{-M}$.
+  \item There is a continuous injection $\Phi \colon \{0,1\}^{\N} \to (\tfrac{5}{4}, \tfrac{7}{4})$ with $\bigl|\Phi(\varepsilon) - r_F(\tau_{\le M+1}, \varepsilon|_M, M)\bigr| < 2^{-M}$ for all $\varepsilon \in \{0,1\}^{\N}$ and all integers $M \ge 1$.
+  \item Every $\xi \in \Phi(\{0,1\}^{\N})$ is a real Mahler $T$-number satisfying:
+  \begin{enumerate}[(i)]
+    \item $w_d(\xi) \ge w_d^*(\xi) \ge w_d^{*,\R}(\xi) \ge \tau_d - 1$ for every integer $d \ge 2$;
+    \item $|P(\xi)| \ge c_n H(P)^{-C_n}$ for every integer $n \ge 1$ and every nonzero $P \in \Z[X]$ of degree at most $n$.
+  \end{enumerate}
+\end{enumerate}
+In particular, $\Phi(\{0,1\}^{\N})$ is a Cantor set of continuum many real $T$-numbers.
+\end{theorem}
+
+Taking $(\tau_d)_{d \ge 2}$ computable in Theorem~\ref{thm:arch} recovers the computability of $(C_n)_{n \ge 1}$ and $(c_n)_{n \ge 1}$ together with oracle computability of $\Phi(\varepsilon)$ from $\varepsilon$. Specializing to $\tau_d = 4d^2$ and $\varepsilon = (0,0,\dots)$ yields a Turing-computable real $T$-number, and translating $\Phi(\{0,1\}^{\N})$ by $i = \sqrt{-1}$ yields a uniformly computable Cantor set of non-real complex $T$-numbers.
+
+\begin{corollary}\label{cor:explicit-complex}
+Let $C_F$, $c_F$, and $r_F$ be the total Turing-computable maps of Theorem~\ref{thm:arch}.
+\begin{enumerate}[(i)]
+  \item For $\tau_d = 4d^2$ ($d \ge 2$), the real number $\xi_0 := \Phi(0,0,\dots) \in (\tfrac{5}{4}, \tfrac{7}{4})$ is a Turing-computable Mahler $T$-number: with $0^M := (0,\dots,0) \in \{0,1\}^M$, each $r_M := r_F(\tau_{\le M+1}, 0^M, M) \in \Q$ is Turing-computable in $M \ge 1$ with $|\xi_0 - r_M| < 2^{-M}$, $w_d(\xi_0) \ge w_d^*(\xi_0) \ge w_d^{*,\R}(\xi_0) \ge 4d^2 - 1$ for all $d \ge 2$, and $|P(\xi_0)| \ge c_n H(P)^{-C_n}$ for all $n \ge 1$ and nonzero $P \in \Z[X]$ of degree at most $n$.
+  \item For any integer sequence $\tau = (\tau_d)_{d \ge 2}$ as in Theorem~\ref{thm:arch}, $\Phi_{\C}(\varepsilon) := \Phi(\varepsilon) + i$ is a continuous injection $\{0,1\}^{\N} \to \C \setminus \R$ satisfying $|\Phi_{\C}(\varepsilon) - (r_F(\tau_{\le M+1}, \varepsilon|_M, M) + i)| < 2^{-M}$ for all $\varepsilon \in \{0,1\}^{\N}$ and $M \ge 1$, whose image is a Cantor set of non-real complex $T$-numbers. Every $\zeta \in \Phi_{\C}(\{0,1\}^{\N})$ satisfies $w_{2d}(\zeta) \ge \tfrac{1}{2}(\tau_d - 2)$ for all $d \ge 2$ and
+  \[
+    |P(\zeta)| \ge c_n^{\C} H(P)^{-(2C_{2n}+1)}, \qquad
+    c_n^{\C} := \frac{c_{2n}}{3^{n+1}\, 4^{(2n+2)C_{2n}}},
+  \]
+  for all $n \ge 1$ and nonzero $P \in \Z[X]$ of degree at most $n$. In particular, for $\tau_d = 4d^2$, the point $\xi_0 + i$ is a Turing-computable non-real complex $T$-number.
+\end{enumerate}
+\end{corollary}
+
+In the non-archimedean setting, the same Hermite--Pad\'e polynomials evaluated at $p$-adic integers yield an effective counterpart to Schlickewei's theorem~\cite{Schlickewei1981}, jointly uniform over all primes $p$, all sequences $\tau$, and all branches $\varepsilon$.
+
+\begin{theorem}\label{thm:padic}
+There exist fixed total Turing-computable maps
+\[
+  \widetilde{C}_F \colon \N_0^* \times \N \to \Q, \qquad
+  \widetilde{c}_F \colon \N_0^* \times \N \times \N \times \N \to \Q, \qquad
+  b_F \colon \N_0^* \times \N \times \{0,1\}^* \times \N \to \Z
+\]
+such that for every integer sequence $\tau = (\tau_d)_{d \ge 2}$ with $\tau_d \ge 4d^2$ for all $d \ge 2$ and every prime $p$, letting $\tilde{\tau}_d := \max_{2 \le j \le d} \tau_j$ and letting $(C_n^{(p)})_{n \ge 1}$ (independent of $p$) and $(c_n^{(p)})_{n \ge 1}$ be defined by~\eqref{eq:padic-Cn} and~\eqref{eq:padic-cn} in terms of $(\tilde{\tau}_d)_{d \ge 2}$, the following hold:
+\begin{enumerate}[(a)]
+  \item For all integers $n, M \ge 1$, we have $\widetilde{C}_F(\tau_{\le n}, n) = C_n^{(p)} > 0$, $c_n^{(p)} > 0$, $0 < \widetilde{c}_F(\tau_{\le n}, p, n, M) \le c_n^{(p)}$, and $|c_n^{(p)} - \widetilde{c}_F(\tau_{\le n}, p, n, M)| < 2^{-M}$.
+  \item There exists a continuous injection $\Phi_p \colon \{0,1\}^{\N} \to \Zp$ such that, for all $\varepsilon \in \{0,1\}^{\N}$ and all integers $M \ge 1$, $|\Phi_p(\varepsilon) - b_F(\tau_{\le M+1}, p, \varepsilon|_M, M)|_p < p^{-M}$.
+  \item Every $\xi \in \Phi_p(\{0,1\}^{\N})$ is a $p$-adic Mahler $T$-number satisfying:
+  \begin{enumerate}[(i)]
+    \item $w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1$ for every integer $d \ge 2$;
+    \item $|P(\xi)|_p \ge c_n^{(p)} H(P)^{-C_n^{(p)}}$ for every integer $n \ge 1$ and every nonzero $P \in \Z[X]$ of degree at most $n$.
+  \end{enumerate}
+\end{enumerate}
+In particular, for every prime $p$, $\Phi_p(\{0,1\}^{\N})$ is a Cantor set of continuum many $p$-adic $T$-numbers, and for $\tau_d = 4d^2$ the point $\xi_{p,0} := \Phi_p(0,0,\dots) \in \Zp$ is a Turing-computable $p$-adic $T$-number uniformly in $p$, with $b_{p,M} := b_F(\tau_{\le M+1}, p, 0^M, M) \in \Z$ satisfying $|\xi_{p,0} - b_{p,M}|_p < p^{-M}$ for all $M \ge 1$.
+\end{theorem}
+
+Both Theorems~\ref{thm:arch} and~\ref{thm:padic} rest on a single self-contained family of algebraic Hermite--Pad\'e approximants to the binomial functions $(1-z)^{r/d}$, in the tradition initiated by Mahler and developed by Baker~\cite{Baker1964a,Baker1964b}, Chudnovsky~\cite{Chudnovsky1983}, Rickert~\cite{Rickert1993}, and Bennett~\cite{Bennett1997}. In particular, the exponent of the height $H(Q)$ depends only on the polynomial degree $n$ and not on $d = \deg(\eta)$.
+
+\begin{theorem}\label{thm:hp}
+Let $d \ge 2$ and $1 \le n < d$ be integers.
+\begin{enumerate}[(i)]
+  \item \emph{(Archimedean measure.)} Define
+  \begin{equation}\label{eq:Cnd}
+    C(n,d) := 16\bigl(64 d^3 \cdot 256^d\bigr)^n.
+  \end{equation}
+  Let $m \ge C(n,d)^{2n^2+3n}$ be an integer, and set $\eta := (1 + 1/m)^{1/d} \in \R$. Then for every nonzero polynomial $Q(Y) \in \Z[Y]$ of degree at most $n$,
+  \begin{equation}\label{eq:c1-arch}
+    |Q(\eta)| \ge c_1(n,m)\, H(Q)^{-(n+1/2)}, \qquad
+    c_1(n,m) := \Bigl(2\,n!\,(2n\,n!\,m)^{n+1/2}\Bigr)^{-1}.
+  \end{equation}
+  \item \emph{($p$-adic measure.)} Let $p$ be a prime, let $\ell \in \{2,3\} \setminus \{p\}$ be the smallest prime distinct from $p$, and define
+  \begin{equation}\label{eq:Bpnd}
+    B_p(n,d) := 72\bigl(64 d^3 \cdot 256^d\bigr)^n p^{2(1+v_p(d))}.
+  \end{equation}
+  Let $v \ge 1$ be an integer satisfying $p^v \ge B_p(n,d)^{2n^2+3n}$, let $k$ be an integer with $1 \le k \le \ell^2 - 1$, and let $\eta \in \Zp$ be any root of $\eta^d = 1 + kp^v$ satisfying $|\eta - 1|_p \le p^{-1}$ (in particular, the binomial root of Lemma~\ref{lem:padic-trans}(i)). Then for every nonzero polynomial $Q(Y) \in \Z[Y]$ of degree at most $n$,
+  \begin{equation}\label{eq:c1-padic}
+    |Q(\eta)|_p \ge c_1^{(p)}(n,v)\, H(Q)^{-(n+3/2)}, \qquad
+    c_1^{(p)}(n,v) := \Bigl((n+1)!\,\bigl(2(n+1)!\,p^v\bigr)^{n+1/2}\Bigr)^{-1}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+We briefly outline the proof architecture. In Schmidt's scheme~\cite{Schmidt1970,Schmidt1971}, one builds algebraic numbers $\alpha_k$ of degrees $d_k$ and heights $H_k = H(\alpha_k)$ converging to $\xi$ with $|\xi - \alpha_k| \asymp H_k^{-\tau_{d_k}}$. To bound $|P(\xi)|$ below for a nonzero $P \in \Z[X]$ of degree $n$ and height $H = H(P)$ between consecutive stages $k_1 < k_2$ of degrees $d_{k_1}, d_{k_2} > n$, one compares $P(\xi)$ to $P(\alpha_{k_2})$. Taking $\alpha_k = (p_k + \eta_{d_k})/q_k$ as a dyadic rational translate of $\eta_{d_k} = (1 + 1/m_{d_k})^{1/d_k}$ yields $q_k^n P(\alpha_k) = Q(\eta_{d_k})$ with $Q \in \Z[Y]$ of degree at most $n$ and height $\ll_n H q_k^n$, so Theorem~\ref{thm:hp}(i) gives $|P(\alpha_k)| \ge c_2(n,d_k)\, q_k^{-n(n+3/2)} H^{-(n+1/2)}$. Because $q_k$ is chosen near $H_{k-1}^{\tau_{d_{k-1}}}$ while $H_k \asymp q_k^{d_k}$, the degree $d_{k_2}$ cancels between $q_{k_2}$ and $H_{k_2}$, so the height transfer exponent depends only on $n$ and the number of intermediate stages of degree at most $n$.
+
+Two obstacles arise in making this effective, and both have uniform resolutions across $\R$ and $\Qp$. First, in the archimedean case, content cancellation in $m_{d_k}(q_k X - p_k)^{d_k} - (m_{d_k} + 1)$ could depress $H(\alpha_k)$ below $q_k^{d_k}$. Taking $m_{d_k} \equiv 2 \pmod{4}$ and $q_k = 2^{e_k}$ forces the constant term to be congruent to $-1 \pmod{m_{d_k}}$---in particular odd, since $2 \mid m_{d_k}$---hence coprime to the leading coefficient $m_{d_k} q_k^{d_k}$, yielding both Eisenstein irreducibility and primitivity automatically. In $\Qp$, taking $\alpha_k = a_k + p^{e_k}\eta_{d_k}$ ($0 \le a_k < p^{e_k}$) makes $(X - a_k)^{d_k} - p^{d_k e_k}(1 + k_{d_k} p^{v_{d_k}})$ monic (hence primitive) and Eisenstein at the auxiliary prime $\ell \neq p$. Second, the constants $c_1(n,m_d)$ and $c_1^{(p)}(n,v_d)$ decay rapidly with $d$. We absorb this decay using degree epochs: during Epoch~$D$, the degrees repeat full cycles $(2,3,\dots,D)$ until a computable lower height envelope satisfies $H_k^{\low} \ge T(D+1)$ (or $H_k^{(p),\low} \ge T_p(D+1)$) at the end of a cycle, where the threshold dominates $c_2(n,D+1)^{-1}$ (respectively $c_2^{(p)}(n,D+1)^{-1}$) for all $1 \le n \le D$. Since $H_k^{\low}$ grows double-exponentially in $k$, every epoch terminates in finitely many effectively computable steps while keeping the gap between consecutive stages of degree exceeding $n$ at most $n - 1$.
+
+Throughout, for nonzero $P(X) = \sum_{j=0}^{n} a_j X^j \in \Z[X]$, we write $H(P) := \max_{0 \le j \le n} |a_j|$ and $\cont(P) := \gcd(|a_0|,\dots,|a_n|)$; for $x \in \Q$, we write $\den(x) \in \N$ for its reduced denominator.
+
+The paper is organized as follows. Section~\ref{sec:prelim} records two elementary inequalities for Mahler and Koksma exponents and proves four arithmetical lemmas on least common multiples, $p$-adic valuations of arithmetic progressions, and archimedean dyadic and monic $p$-adic translates. Section~\ref{sec:hp} constructs algebraic Hermite--Pad\'e approximants for $(1-z)^{r/d}$, establishes single-exponential archimedean and $p$-adic bounds, and proves Theorem~\ref{thm:hp}. Section~\ref{sec:arch-constr} builds the archimedean epoch-gated dyadic tree and proves convergence, Cantor separation, epoch termination, and computability. Section~\ref{sec:real-complex} derives the height transfer and transcendence measures in $\R$ and $\C \setminus \R$, proving Theorem~\ref{thm:arch} and Corollary~\ref{cor:explicit-complex}. Section~\ref{sec:padic} carries out the parallel $p$-adic construction and proves Theorem~\ref{thm:padic}. Section~\ref{sec:remarks} gives brief concluding remarks.
+
+\section{Arithmetical Preliminaries}\label{sec:prelim}
+
+We assemble four elementary arithmetical lemmas so that every constant entering Theorem~\ref{thm:hp} and the epoch-gating thresholds is derived from first principles without invoking analytic prime number estimates or external height tables: Subsection~\ref{sec:chebyshev} bounds $\lcm(1,\dots,M)$; Subsection~\ref{sec:ap-val} bounds the $p$-adic valuation of products in an arithmetic progression $a + dj$, matching~\eqref{eq:pade-coeff}; and Subsections~\ref{sec:arch-trans} and~\ref{sec:padic-trans} establish irreducibility, primitivity, height bounds, and (in the $p$-adic case) convergence and modular truncations for our translates.
+
+We first record two elementary properties of Mahler and Koksma exponents used in Sections~\ref{sec:real-complex} and~\ref{sec:padic}. First, let $n \ge 1$, $c > 0$, and $C \ge 0$. If $\zeta \in \C$ satisfies $|P(\zeta)| \ge c H(P)^{-C}$ for every nonzero $P \in \Z[X]$ of degree at most $n$, then any such $P$ with $0 < |P(\zeta)| < H(P)^{-w}$ ($w > C$) obeys $H(P) < c^{-1/(w-C)}$, leaving only finitely many $P$; hence $w_n(\zeta) \le C$. Likewise, if $\xi \in \Qp$ satisfies $|P(\xi)|_p \ge c H(P)^{-C}$ for all such $P$, then $0 < |P(\xi)|_p < H(P)^{-w-1}$ ($w > C - 1$) forces $H(P) < c^{-1/(w+1-C)}$, so $w_n(\xi) \le C - 1$. Second, let $d \ge 1$. If $\xi \in \R$ satisfies $P(\xi) \neq 0$ for all nonzero $P \in \Z[X]$ of degree at most $d$, then $w_d(\xi) \ge 0$ (for $w < 0$, the distinct polynomials $P_k(X) := kX - \lfloor k\xi \rfloor$, $k \ge 2$, satisfy $0 < |P_k(\xi)| < 1 < 2^{-w} \le H(P_k)^{-w}$). Consider any $w > 0$ having infinitely many algebraic $\alpha \in \C$ of degree at most $d$ with $0 < |\xi - \alpha| < H(\alpha)^{-w-1} \le 1$, and let $F_{\alpha}(X) = \sum_{j=0}^{m} a_j X^j \in \Z[X]$ ($1 \le m \le d$) be the primitive minimal polynomial of $\alpha$. Setting $R := \max(1, |\xi| + 1)$ gives $|\xi|, |\alpha| \le R$, and telescoping $\xi^j - \alpha^j = (\xi - \alpha)\sum_{i=0}^{j-1} \xi^i \alpha^{j-1-i}$ yields
+\[
+  0 < |F_{\alpha}(\xi)| = |F_{\alpha}(\xi) - F_{\alpha}(\alpha)|
+  \le |\xi - \alpha| \sum_{j=1}^{m} |a_j|\, j R^{j-1}
+  \le C_0 H(F_{\alpha}) |\xi - \alpha|
+  < C_0 H(F_{\alpha})^{-w}
+\]
+with $C_0 := (d+1)^2 R^d$. For any $\delta > 0$, only finitely many such $\alpha$ have $H(F_{\alpha}) \le C_0^{1/\delta}$ (each nonzero polynomial has at most $d$ roots), while the remaining ones give infinitely many distinct $F_{\alpha}$ with $0 < |F_{\alpha}(\xi)| < H(F_{\alpha})^{-(w-\delta)}$; letting $\delta \to 0^+$ yields $w_d^*(\xi) \le w_d(\xi)$. Similarly, if $\xi \in \Zp$ is not a root of any nonzero $P \in \Z[X]$ of degree at most $d$, then $X - k$ ($k \ge 2$) satisfy $0 < |\xi - k|_p \le 1 < H(X - k)^{-w-1}$ for all $w < -1$, giving $w_d(\xi) \ge -1$. For any $w > -1$ and algebraic $\alpha \in \Qp$ of degree at most $d$ with $0 < |\xi - \alpha|_p < H(\alpha)^{-w-1} \le 1$, we have $|\alpha|_p \le \max(|\xi|_p, |\xi - \alpha|_p) \le 1$; telescoping and the ultrametric inequality give $0 < |F_{\alpha}(\xi)|_p = |F_{\alpha}(\xi) - F_{\alpha}(\alpha)|_p \le |\xi - \alpha|_p < H(F_{\alpha})^{-w-1}$, yielding infinitely many distinct $F_{\alpha}$ and hence $w_d^*(\xi) \le w_d(\xi)$.
+
+\subsection{Primorials and Least Common Multiples}\label{sec:chebyshev}
+
+An elementary exponential bound with base $16$ suffices for all single-exponential denominator estimates in Section~\ref{sec:hp}.
+
+\begin{lemma}\label{lem:chebyshev}
+For every integer $m \ge 1$, the primorial $\vartheta(m) := \prod_{p \le m} p$ satisfies $\vartheta(m) \le 4^m$; hence $\vartheta(x) := \prod_{p \le x} p \le 4^x$ for every real $x \ge 1$. Consequently, for every integer $M \ge 1$,
+\begin{equation}\label{eq:lcm-bound}
+  \lcm(1, 2, \dots, M) \le 16^M.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We prove $\vartheta(m) \le 4^m$ by strong induction on $m \ge 1$. For $m = 1, 2$, we have $\vartheta(1) = 1 \le 4$ and $\vartheta(2) = 2 \le 16$. For even $m \ge 4$, $m$ is composite, so $\vartheta(m) = \vartheta(m-1) \le 4^{m-1} < 4^m$. For odd $m = 2r + 1$ ($r \ge 1$), every prime $p \in (r+1, 2r+1]$ divides $(2r+1)!$ but not $r!\,(r+1)!$, so $\prod_{r+1 < p \le 2r+1} p$ divides $\binom{2r+1}{r} = \frac{1}{2}\bigl(\binom{2r+1}{r} + \binom{2r+1}{r+1}\bigr) \le 2^{2r} = 4^r$. By the induction hypothesis at $r + 1 < 2r + 1$, $\vartheta(2r+1) = \vartheta(r+1)\prod_{r+1 < p \le 2r+1} p \le 4^{r+1} \cdot 4^r = 4^{2r+1}$. For any real $x \ge 1$, $\vartheta(x) = \vartheta(\lfloor x \rfloor) \le 4^{\lfloor x \rfloor} \le 4^x$.
+
+For~\eqref{eq:lcm-bound}, let $L := \lcm(1,\dots,M)$. For $1 \le M \le 8$, $L$ equals $1, 2, 6, 12, 60, 60, 420, 840$, respectively, each at most $16^M$ (for $3 \le M \le 8$, $L \le 840 < 4096 = 16^3 \le 16^M$). Suppose now $M \ge 9$, and set $t := \lfloor \sqrt{M} \rfloor \ge 3$ and $J := \lfloor \log_2 M \rfloor \ge 3$. By induction on integers $s \ge 3$, $(s+1)^2 \le 2^{s+1}$: equality holds at $s = 3$, and for $s \ge 3$ we have $(s+2)^2 = (s+1)^2 + (2s+3) < 2(s+1)^2 \le 2^{s+2}$ since $s^2 > 2$. Hence $M < (t+1)^2 \le 2^{t+1}$, so $J \le t$.
+
+Put $B := \vartheta(M)\,\vartheta(t)^{J-1} \in \N$. For any prime $p$, we have $p^{v_p(L)} \le M$, so $v_p(L) \le \lfloor \log_p M \rfloor$. If $v_p(L) = 0$, then $v_p(L) \le v_p(B)$; if $v_p(L) = 1$, then $p \le M$ divides $\vartheta(M)$, so $v_p(B) \ge 1$; if $v_p(L) \ge 2$, then $p^2 \le M$, so $p \le t \le M$ divides both $\vartheta(M)$ and $\vartheta(t)$, giving $v_p(B) \ge 1 + (J - 1) = \lfloor \log_2 M \rfloor \ge \lfloor \log_p M \rfloor \ge v_p(L)$. Therefore $L \mid B$. Since $(J - 1)t \le (t - 1)t < t^2 \le M$,
+\[
+  L \le B = \vartheta(M)\,\vartheta(t)^{J-1} \le 4^M (4^t)^{J-1} = 4^{M + (J-1)t} < 4^{2M} = 16^M. \qedhere
+\]
+\end{proof}
+
+\subsection{\texorpdfstring{$p$}{p}-Adic Valuations of Arithmetic Progressions}\label{sec:ap-val}
+
+The Pad\'e coefficients~\eqref{eq:pade-coeff} factor into rationals of the form $d^M / \prod_{\ell'=0}^{M-1} (a + d(\ell - \ell'))$ with $1 \le |a| < d$. The next lemma provides a uniform denominator clearing all of them.
+
+\begin{lemma}\label{lem:ap-val}
+Let $d \ge 2$, $N \ge 1$, $0 \le M \le N + 1$, $0 \le \ell \le N$, and $a \in \Z$ with $1 \le |a| < d$. Then the denominator in lowest terms of the nonzero rational number
+\[
+  \Lambda := \frac{d^M}{\prod_{\ell'=0}^{M-1} \bigl(a + d(\ell - \ell')\bigr)}
+\]
+divides $M!\,\lcm(1, 2, \dots, d(N+1))$.
+\end{lemma}
+
+\begin{proof}
+If $M = 0$, then $\Lambda = 1$ and the claim is immediate; assume $1 \le M \le N + 1$. Set $j_0 := \ell - M + 1$ and $A := \prod_{j=j_0}^{\ell} |a + dj| = \prod_{k=0}^{M-1} |a + d(j_0 + k)|$. Since $1 \le |a| < d$, we have $d \nmid a$, and every $j \in [j_0, \ell]$ satisfies $-N \le j \le N$, whence $0 < |a + dj| \le |a| + dN < d(N+1)$. Fix a prime $q$; we show that $v_q(A) - v_q(d^M) \le v_q(M!) + v_q(\lcm(1,\dots,d(N+1)))$.
+
+If $q \nmid d$, then $v_q(d^M) = 0$. For each $e \ge 1$, let $S_e := \{k \in \{0,\dots,M-1\} : q^e \mid a + d(j_0 + k)\}$. Since $\gcd(q^e, d) = 1$, any $k_1, k_2 \in S_e$ satisfy $k_1 \equiv k_2 \pmod{q^e}$, so $k \mapsto \lfloor k/q^e \rfloor$ maps $S_e$ injectively into $\{0, 1, \dots, \lfloor M/q^e \rfloor\}$ and $\# S_e \le \lfloor M/q^e \rfloor + 1$. Moreover, $S_e = \emptyset$ whenever $q^e > d(N+1)$, because $0 < |a + dj| < d(N+1)$. Summing over $e \ge 1$ gives
+\[
+  v_q(A) = \sum_{1 \le e \le \log_q(d(N+1))} \# S_e
+  \le \sum_{e \ge 1} \left\lfloor \frac{M}{q^e} \right\rfloor + \bigl\lfloor \log_q\bigl(d(N+1)\bigr) \bigr\rfloor
+  = v_q(M!) + v_q\bigl(\lcm(1, \dots, d(N+1))\bigr).
+\]
+
+If $q \mid d$, set $u := v_q(d) \ge 1$ and $g := v_q(a) \ge 0$. When $g < u$, we have $v_q(a + dj) = g$ for all $j$, so $v_q(A) - v_q(d^M) = M(g - u) < 0$. When $g \ge u$, write $a = q^u a'$ and $d = q^u d'$ with $a', d' \in \Z$, $d' \ge 1$, and $q \nmid d'$; then $v_q(A) - v_q(d^M) = v_q(\prod_{j=j_0}^{\ell} |a' + d'j|)$ with $0 < |a' + d'j| < |a + dj| < d(N+1)$, so the first case applies verbatim to $(a', d')$.
+
+Since $v_q(\den(\Lambda)) = \max(0, v_q(A) - v_q(d^M))$ for every prime $q$, the claim follows.
+\end{proof}
+
+\subsection{Dyadic Archimedean Translates}\label{sec:arch-trans}
+
+\begin{lemma}\label{lem:arch-trans}
+Let $d \ge 2$ and let $m \ge 2$ be an integer satisfying $m \equiv 2 \pmod{4}$. Set $\eta := (1 + 1/m)^{1/d} \in (1,2)$. Let $q = 2^e$ ($e \ge 1$), let $p \in \Z$, and set $\alpha := (p + \eta)/q$. Then:
+\begin{enumerate}[(i)]
+  \item $F(X) := m(qX - p)^d - (m+1) \in \Z[X]$ is irreducible over $\Q$, primitive ($\cont(F) = 1$), and has positive leading coefficient $mq^d$, so it is the primitive minimal polynomial of $\alpha$ over $\Z$; in particular, $\deg(\alpha) = d$ and $H(\alpha) = H(F)$.
+  \item If $0 \le p \le 2q$, then
+  \begin{equation}\label{eq:arch-height}
+    mq^d \le H(\alpha) \le 2m(4q)^d.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $1 < 1 + 1/m \le 3/2 < 2^d$, we have $\eta \in (1,2)$ and $F(\alpha) = m\eta^d - (m+1) = 0$. Because $m \equiv 2 \pmod{4}$, the polynomial $G(Y) := (m+1)Y^d - m$ is irreducible over $\Q$ by Eisenstein's criterion at $2$. Its reciprocal polynomial $Y^d G(1/Y) = -(mY^d - (m+1))$ is therefore irreducible over $\Q$, hence so is $mY^d - (m+1)$. Since $q \neq 0$, the substitution $Y \mapsto qX - p$ defines a ring isomorphism $\Q[Y] \xrightarrow{\sim} \Q[X]$, so $F(X)$ is irreducible over $\Q$.
+
+Expanding $F(X) = \sum_{j=0}^{d} m\binom{d}{j} q^j (-p)^{d-j} X^j - (m+1)$, its leading coefficient $mq^d = m \cdot 2^{de} > 0$ has the same prime divisors as $m$ (as $2 \mid m$), while its constant term $m(-p)^d - (m+1) \equiv -1 \pmod{m}$ is coprime to $m$. Hence $\gcd(mq^d, m(-p)^d - (m+1)) = 1$ and $\cont(F) = 1$, proving~(i).
+
+For~(ii), the leading coefficient gives $H(\alpha) \ge mq^d$. When $0 \le p \le 2q$, each coefficient of $m(qX - p)^d$ satisfies $m\binom{d}{j} q^j p^{d-j} \le m \cdot 2^d (2q)^d = m(4q)^d$, and the constant term has modulus at most $m(2q)^d + (m+1) \le 2m(4q)^d$ since $q, d \ge 2$.
+\end{proof}
+
+\subsection{Monic \texorpdfstring{$p$}{p}-Adic Translates}\label{sec:padic-trans}
+
+In Section~\ref{sec:padic} we use $p$-adic integer translates $\alpha = a + p^e \eta$ with $\eta = (1 + kp^v)^{1/d} \in \Zp^{\times}$; choosing $k$ so that $\ell \parallel (1 + kp^v)$ for an auxiliary prime $\ell \neq p$ makes the defining polynomial monic and Eisenstein at $\ell$.
+
+\begin{lemma}\label{lem:padic-trans}
+Let $p$ be a prime, let $\ell \in \{2,3\} \setminus \{p\}$ be the smallest prime distinct from $p$, and let $d \ge 2$ be an integer. For every integer $v \ge 0$, there is a unique integer $k \in \{1, \dots, \ell^2 - 1\}$ satisfying $1 + kp^v \equiv \ell \pmod{\ell^2}$. Now let $v \ge v_p(d) + 2$ and $k \ge 0$ be any integers, and set $u := 1 + kp^v$. Then:
+\begin{enumerate}[(i)]
+  \item The binomial series $\eta := \sum_{j=0}^{\infty} \binom{1/d}{j}(kp^v)^j$ converges in $\Zp$ to a unit $\eta \in 1 + p\Zp$ satisfying $|\eta - 1|_p \le p^{-(v - 1 - v_p(d))} \le p^{-1}$ and $\eta^d = u$.
+  \item If $u \equiv \ell \pmod{\ell^2}$, then for any integer $e \ge 1$ and integer $a$ with $0 \le a < p^e$, the polynomial $F(X) := (X - a)^d - p^{de} u \in \Z[X]$ is monic (hence primitive with positive leading coefficient) and irreducible over $\Q$, so $\alpha := a + p^e \eta \in \Zp$ satisfies $\deg(\alpha) = d$ and $H(\alpha) = H(F)$, with
+  \begin{equation}\label{eq:padic-height}
+    p^{de} \le (u - 1) p^{de} \le H(\alpha) \le 2u(2p^e)^d.
+  \end{equation}
+  \item For every integer $M \ge 0$ and each $0 \le j \le M$, write $t_j := \binom{1/d}{j}(kp^v)^j$ in lowest terms as $\mu_j / \delta_j$ with $\mu_j \in \Z$, $\delta_j \in \N$, and $\gcd(|\mu_j|, \delta_j) = 1$. Then $p \nmid \delta_j$, and choosing $\beta_{j,M} \in \Z$ with $\delta_j \beta_{j,M} \equiv 1 \pmod{p^{M+1}}$ via the extended Euclidean algorithm, the integer $\widehat{\eta}_{d,k,v,M}^{(p)} := \sum_{j=0}^{M} \mu_j \beta_{j,M}$ is effectively computable from $(p,d,k,v,M)$ and satisfies $\bigl|\eta - \widehat{\eta}_{d,k,v,M}^{(p)}\bigr|_p < p^{-M}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For every $v \ge 0$, since $\gcd(p^v, \ell^2) = 1$ and $\ell - 1 \not\equiv 0 \pmod{\ell^2}$, there is a unique $k \in \{1, \dots, \ell^2 - 1\}$ with $kp^v \equiv \ell - 1 \pmod{\ell^2}$.
+
+Before proving~(i), observe that $v_p(j!) \le j$ for every integer $j \ge 0$. This holds for $j = 0$; for $j \ge 1$, Legendre's formula and $p \ge 2$ give $v_p(j!) \le \sum_{i=1}^{\lfloor \log_p j \rfloor} \lfloor j/2^i \rfloor$, and $\sum_{i=1}^{b} \lfloor n/2^i \rfloor \le n$ follows for all integers $b, n \ge 0$ by induction on $b$ (the empty sum at $b = 0$ vanishes, and $\sum_{i=1}^{b+1} \lfloor n/2^i \rfloor = \lfloor n/2 \rfloor + \sum_{i=1}^{b} \lfloor \lfloor n/2 \rfloor / 2^i \rfloor \le 2\lfloor n/2 \rfloor \le n$).
+
+For~(i), let $v \ge v_p(d) + 2$ and $k \ge 0$. For all integers $r, j \ge 0$, $\binom{r/d}{j} = \bigl(r(r-d)\cdots(r-(j-1)d)\bigr)/(j!\, d^j)$ (equal to $1$ for $j = 0$) has integer numerator and denominator valuation $v_p(j!\, d^j) \le j(1 + v_p(d))$, so $\bigl|\binom{r/d}{j}\bigr|_p \le p^{j(1+v_p(d))}$. Since $|k|_p \le 1$ and $v - 1 - v_p(d) \ge 1$, each term $t_{r,j} := \binom{r/d}{j}(kp^v)^j$ satisfies
+\begin{equation}\label{eq:padic-binom-term}
+  |t_{r,j}|_p \le p^{-j(v - 1 - v_p(d))} \le p^{-j} \qquad (j \ge 0),
+\end{equation}
+so $S_r := \sum_{j=0}^{\infty} t_{r,j}$ is norm-summable in $\Qp$. For $\eta := S_1$, since $t_{1,0} = 1$, the ultrametric inequality yields $|\eta - 1|_p \le p^{-(v - 1 - v_p(d))} \le p^{-1}$, whence $\eta \in 1 + p\Zp \subset \Zp^{\times}$. We check $\eta^r = S_r$ by induction on $r \ge 0$: for $r = 0$, $S_0 = 1 = \eta^0$; given $\eta^r = S_r$, norm-summability justifies the Cauchy product
+\[
+  \eta^{r+1} = S_r S_1
+  = \sum_{\nu=0}^{\infty} \left(\sum_{i+j=\nu} \binom{r/d}{i}\binom{1/d}{j}\right) (kp^v)^{\nu}
+  = \sum_{\nu=0}^{\infty} \binom{(r+1)/d}{\nu} (kp^v)^{\nu}
+  = S_{r+1},
+\]
+by the polynomial Chu--Vandermonde identity $\sum_{i+j=\nu} \binom{X}{i}\binom{Y}{j} = \binom{X+Y}{\nu}$ in $\Q[X,Y]$ (which holds on $\N_0^2$ and hence identically). At $r = d$, $\eta^d = S_d = 1 + kp^v = u$.
+
+For~(ii), $u \equiv \ell \pmod{\ell^2}$ implies $\ell \mid u$, $\ell^2 \nmid u$, and $u \ge \ell \ge 2$, so $Y^d - u$ is irreducible over $\Q$ by Eisenstein's criterion at $\ell$. The ring isomorphism $\Q[Y] \xrightarrow{\sim} \Q[X]$, $Y \mapsto (X - a)/p^e$, shows that $F(X) = p^{de}\bigl(((X-a)/p^e)^d - u\bigr) = (X - a)^d - p^{de} u$ is irreducible over $\Q$. Since $F$ is monic and $F(\alpha) = p^{de}(\eta^d - u) = 0$, we have $\deg(\alpha) = d$ and $H(\alpha) = H(F)$. From $0 \le a < p^e$ (so $a^d < p^{de}$) and $u \ge 2$, the constant term of $F(X) = \sum_{j=0}^{d} \binom{d}{j}(-a)^{d-j} X^j - p^{de} u$ obeys $|(-a)^d - p^{de} u| > (u - 1)p^{de} \ge p^{de}$, while for $1 \le j \le d$ we have $\binom{d}{j} a^{d-j} < 2^d p^{de} < 2u(2p^e)^d$ and $|(-a)^d - p^{de} u| < (1 + u)p^{de} < 2u(2p^e)^d$, yielding~\eqref{eq:padic-height}.
+
+For~(iii), let $M \ge 0$ and $0 \le j \le M$. By~\eqref{eq:padic-binom-term}, $|\mu_j/\delta_j|_p = |t_j|_p \le 1$. If $p \mid \delta_j$, then $\gcd(|\mu_j|, \delta_j) = 1$ would force $|\mu_j|_p = 1$ and $|\mu_j/\delta_j|_p \ge p$, a contradiction. Thus $\gcd(\delta_j, p^{M+1}) = 1$, and the extended Euclidean algorithm yields $\beta_{j,M}, \gamma_{j,M} \in \Z$ with $\delta_j \beta_{j,M} + p^{M+1}\gamma_{j,M} = 1$. Since $|\delta_j|_p = 1$, we get $|t_j - \mu_j \beta_{j,M}|_p = |\mu_j(1 - \delta_j \beta_{j,M})/\delta_j|_p = |\mu_j \gamma_{j,M} p^{M+1}|_p \le p^{-(M+1)}$. Each tail term $j \ge M + 1$ also has $|t_j|_p \le p^{-(M+1)}$ by~\eqref{eq:padic-binom-term}, so splitting $\eta - \widehat{\eta}_{d,k,v,M}^{(p)} = \sum_{j=M+1}^{\infty} t_j + \sum_{j=0}^{M} (t_j - \mu_j \beta_{j,M})$ and applying the ultrametric inequality yields $\bigl|\eta - \widehat{\eta}_{d,k,v,M}^{(p)}\bigr|_p \le p^{-(M+1)} < p^{-M}$.
+\end{proof}
+
+\section{Hermite--Pad\'e Approximants and Proof of Theorem~\ref{thm:hp}}\label{sec:hp}
+
+We construct a single family of algebraic simultaneous Hermite--Pad\'e approximants to $(1-z)^{r/d}$ ($0 \le r \le n$) at $z = 0$: the same polynomials $P_{h,r}(u) \in \Q[u]$ and integer denominator $D_N$ serve both $z = -1/m$ and $z = -kp^v$. Subsection~\ref{sec:hp-constr} defines the coefficients $c_{h,r,\ell}$ and proves the vanishing of the first $(n+1)N$ formal Taylor coefficients via Lagrange interpolation (Lemma~\ref{lem:hp-vanish}); Subsection~\ref{sec:hp-det} evaluates the determinant of $(P_{h,r}(1-z))$ in $\Q[[z]]$ (Lemma~\ref{lem:hp-det}); Subsections~\ref{sec:hp-arch} and~\ref{sec:hp-padic} prove single-exponential archimedean and $p$-adic bounds (Propositions~\ref{prop:hp-arch} and~\ref{prop:hp-padic}); and Subsection~\ref{sec:hp-proof} proves Theorem~\ref{thm:hp}.
+
+\subsection{Explicit Construction and Vanishing Order}\label{sec:hp-constr}
+
+Fix integers $d \ge 2$, $1 \le n < d$, and $N \ge 1$, and set $\omega_r := r/d \in [0,1) \cap \Q$ for $0 \le r \le n$. For each $h \in \{0, \dots, n\}$, define $\rho_h^{(h)} := N + 1$ and $\rho_r^{(h)} := N$ for $r \neq h$, and put
+\[
+  I_h := \bigl\{(r, \ell) \in \N_0^2 : 0 \le r \le n,\; 0 \le \ell < \rho_r^{(h)}\bigr\},
+\]
+so $R := \# I_h = \sum_{r=0}^{n} \rho_r^{(h)} = (n+1)N + 1$. The $R$ rational nodes $\omega_r + \ell$ ($(r,\ell) \in I_h$) are pairwise distinct: if $r/d + \ell = s/d + \ell'$ with $0 \le r, s \le n < d$, then $d \mid (r - s)$ with $|r - s| \le n < d$, so $r = s$ and $\ell = \ell'$. Define the nonzero rationals
+\begin{equation}\label{eq:pade-coeff}
+  c_{h,r,\ell} := \prod_{\substack{(s,\ell') \in I_h \\ (s,\ell') \neq (r,\ell)}} \frac{1}{\omega_r + \ell - \omega_s - \ell'} \in \Q^{\times}
+  \qquad \bigl((r,\ell) \in I_h\bigr),
+\end{equation}
+the polynomials $P_{h,r}(u) := \sum_{\ell=0}^{\rho_r^{(h)}-1} c_{h,r,\ell}\, u^{\ell} \in \Q[u]$ ($0 \le h, r \le n$), each of degree $\rho_r^{(h)} - 1$, and, for each $\nu \in \N_0$, the formal Taylor coefficients
+\begin{equation}\label{eq:pade-taylor}
+  b_{h,\nu} := (-1)^{\nu} \sum_{(r,\ell) \in I_h} c_{h,r,\ell} \binom{\omega_r + \ell}{\nu} \in \Q,
+\end{equation}
+where $\binom{x}{\nu} := \frac{1}{\nu!}\prod_{i=0}^{\nu-1}(x - i)$ (with $\binom{x}{0} := 1$).
+
+\begin{lemma}\label{lem:hp-vanish}
+For every $h \in \{0, \dots, n\}$ and every polynomial $Q(X) \in \Q[X]$ of degree strictly less than $(n+1)N$ (including $Q = 0$), $\sum_{(r,\ell) \in I_h} c_{h,r,\ell}\, Q(\omega_r + \ell) = 0$. In particular, $b_{h,\nu} = 0$ for all integers $0 \le \nu < (n+1)N$.
+\end{lemma}
+
+\begin{proof}
+For $Q = 0$ the claim is immediate; assume $Q \neq 0$ with $\deg Q < (n+1)N = R - 1$. Each Lagrange basis polynomial
+\[
+  L_{r,\ell}(X) := \prod_{\substack{(s,\ell') \in I_h \\ (s,\ell') \neq (r,\ell)}} \frac{X - (\omega_s + \ell')}{(\omega_r + \ell) - (\omega_s + \ell')} \in \Q[X]
+  \qquad \bigl((r,\ell) \in I_h\bigr)
+\]
+has degree $R - 1 = (n+1)N$, leading coefficient $c_{h,r,\ell}$, and values $L_{r,\ell}(\omega_s + \ell') = \delta_{(r,\ell),(s,\ell')}$. Hence $Q(X) - \sum_{(r,\ell) \in I_h} Q(\omega_r + \ell)\, L_{r,\ell}(X)$ has degree at most $R - 1$ and vanishes at all $R$ distinct nodes $\omega_s + \ell'$, so it is identically zero. Equating coefficients of $X^{(n+1)N}$ yields $\sum_{(r,\ell) \in I_h} c_{h,r,\ell}\, Q(\omega_r + \ell) = 0$. For $0 \le \nu < (n+1)N$, applying this to $Q_{\nu}(X) := \frac{1}{\nu!}\prod_{i=0}^{\nu-1}(X - i)$ (of degree $\nu$) and multiplying by $(-1)^{\nu}$ gives $b_{h,\nu} = 0$.
+\end{proof}
+
+\subsection{Nonvanishing of the Pad\'e Determinant}\label{sec:hp-det}
+
+\begin{lemma}\label{lem:hp-det}
+In $\Q[z]$, the determinant $\Delta(z) := \det\bigl(P_{h,r}(1 - z)\bigr)_{0 \le h, r \le n}$ satisfies
+\[
+  \Delta(z) = \delta\, z^{(n+1)N}, \qquad
+  \delta := (-1)^{(n+1)N} \prod_{h=0}^{n} c_{h,h,N} \neq 0.
+\]
+In particular, $\Delta(z) \neq 0$ for every nonzero element $z$ of any field of characteristic $0$ (including $\Q^{\times}$, $\R^{\times}$, and $\Qp^{\times}$).
+\end{lemma}
+
+\begin{proof}
+Since each $c_{h,h,N} \in \Q^{\times}$, we have $\delta \neq 0$. Put $A(z) := (P_{h,r}(1-z))_{0 \le h, r \le n}$. Because $\deg P_{h,r} = \rho_r^{(h)} - 1$, each diagonal entry $A_{h,h}(z)$ has degree $N$ with $z^N$-coefficient $(-1)^N c_{h,h,N}$, while each off-diagonal entry $A_{h,r}(z)$ ($h \neq r$) has degree $N - 1$. In the Leibniz expansion $\Delta(z) = \sum_{\sigma \in S_{n+1}} \operatorname{sgn}(\sigma) \prod_{j=0}^{n} A_{\sigma(j), j}(z)$, the identity permutation has degree $(n+1)N$ and $z^{(n+1)N}$-coefficient $\delta$, whereas every $\sigma \neq \mathrm{id}$ has some $j_0$ with $\sigma(j_0) \neq j_0$, so $\deg A_{\sigma(j_0), j_0} = N - 1$ and $\deg A_{\sigma(j), j} \le N$ for $j \neq j_0$, giving degree strictly less than $(n+1)N$. Thus $\Delta(z) \in \Q[z]$ has degree $(n+1)N$ and leading coefficient $\delta$.
+
+To check vanishing to order $(n+1)N$, work in the formal power series ring $\Q[[z]]$. For $q \in \Q$, set $E_q(z) := \sum_{\nu=0}^{\infty} (-1)^{\nu}\binom{q}{\nu} z^{\nu} \in \Q[[z]]$. Then $E_0(z) = 1$ and $E_1(z) = 1 - z$; the polynomial Chu--Vandermonde identity gives $E_{q_1}(z) E_{q_2}(z) = E_{q_1 + q_2}(z)$ for all $q_1, q_2 \in \Q$, and induction gives $E_{\ell}(z) = (1 - z)^{\ell}$ for all integers $\ell \ge 0$. Let $U(z)$ be the $(n+1) \times (n+1)$ matrix over $\Q[[z]]$ with $U_{r,0}(z) := E_{\omega_r}(z)$, $U_{r,r}(z) := 1$ for $1 \le r \le n$, and all other entries $0$. Since $U_{0,0}(z) = E_0(z) = 1$, $U(z)$ is lower-triangular unipotent, so $\det U(z) = 1$ and $\Delta(z) = \det(A(z)U(z))$. For each $0 \le h \le n$,
+\[
+  \bigl(A(z)U(z)\bigr)_{h,0}
+  = \sum_{r=0}^{n} \sum_{\ell=0}^{\rho_r^{(h)}-1} c_{h,r,\ell}\, E_{\ell}(z) E_{\omega_r}(z)
+  = \sum_{(r,\ell) \in I_h} c_{h,r,\ell}\, E_{\omega_r + \ell}(z)
+  = \sum_{\nu=0}^{\infty} b_{h,\nu} z^{\nu},
+\]
+whose $z^{\mu}$-coefficient vanishes for all $0 \le \mu < (n+1)N$ by Lemma~\ref{lem:hp-vanish}. Since every summand in the Leibniz expansion of $\det(A(z)U(z))$ contains a factor $(A(z)U(z))_{\sigma(0),0}$, every Cauchy-product contribution to $z^{\nu}$ ($0 \le \nu < (n+1)N$) pairs a coefficient of index $\mu \le \nu < (n+1)N$ from that factor and therefore vanishes. Thus $\Delta(z) = \delta z^{(n+1)N}$. Because $\Q$ embeds into every field $K$ of characteristic $0$, $\delta \neq 0$ in $K$, so $\Delta(z) \neq 0$ for all $z \in K^{\times}$.
+\end{proof}
+
+\subsection{Archimedean Denominator Clearing and Bounds}\label{sec:hp-arch}
+
+Set $D_N := N!\,\bigl((N+1)!\bigr)^n \bigl(\lcm(1, 2, \dots, d(N+1))\bigr)^n$. For any integer $m \ge 2$ and $\eta := (1 + 1/m)^{1/d} \in \R$, define for $0 \le h, r \le n$
+\[
+  Q_{h,r} := m^N D_N P_{h,r}\!\left(1 + \frac{1}{m}\right), \qquad
+  R_h := \sum_{r=0}^{n} Q_{h,r} \eta^r.
+\]
+
+\begin{proposition}\label{prop:hp-arch}
+For all integers $d \ge 2$, $1 \le n < d$, $N \ge 1$, and $m \ge 2$, we have $D_N c_{h,r,\ell} \in \Z$ with
+\begin{equation}\label{eq:cleared-bound}
+  |D_N c_{h,r,\ell}| \le 4^N \bigl(32 d^3 \cdot 256^d\bigr)^{nN} \le 4^N \bigl(64 d^3 \cdot 256^d\bigr)^{nN}
+  \qquad \bigl(0 \le h \le n,\; (r,\ell) \in I_h\bigr).
+\end{equation}
+Consequently, $Q_{h,r} \in \Z$ for all $0 \le h, r \le n$, $\det(Q_{h,r})_{0 \le h, r \le n} \neq 0$, and with $C(n,d) = 16(64 d^3 \cdot 256^d)^n$ as in~\eqref{eq:Cnd},
+\begin{equation}\label{eq:arch-QR-bound}
+  |Q_{h,r}| \le \bigl(C(n,d)\, m\bigr)^N, \qquad
+  |R_h| \le \bigl(C(n,d)\, m^{-n}\bigr)^N
+  \qquad (0 \le h, r \le n).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Separating $s = r$ from $s \neq r$ in~\eqref{eq:pade-coeff} gives
+\begin{equation}\label{eq:coeff-fact}
+  c_{h,r,\ell} = \frac{(-1)^{\rho_r^{(h)} - 1 - \ell}}{\ell!\,\bigl(\rho_r^{(h)} - 1 - \ell\bigr)!}
+  \prod_{\substack{0 \le s \le n \\ s \neq r}} \frac{d^{\rho_s^{(h)}}}{\prod_{\ell'=0}^{\rho_s^{(h)}-1} \bigl((r - s) + d(\ell - \ell')\bigr)}.
+\end{equation}
+Here $\ell!\,(\rho_r^{(h)} - 1 - \ell)! \mid (\rho_r^{(h)} - 1)! \mid N!$. For each of the $n$ indices $s \neq r$, we have $1 \le |r - s| \le n < d$, $0 \le \ell \le N$, and $\rho_s^{(h)} \in \{N, N+1\}$, so Lemma~\ref{lem:ap-val} shows that the reduced denominator of the $s$-th factor in~\eqref{eq:coeff-fact} divides $\rho_s^{(h)}!\,\lcm(1,\dots,d(N+1)) \mid (N+1)!\,\lcm(1,\dots,d(N+1))$. Multiplying over $s \neq r$ gives $\den(c_{h,r,\ell}) \mid D_N$, hence $D_N c_{h,r,\ell} \in \Z$. Since $\rho_r^{(h)} - 1 \le N$, we have $Q_{h,r} = \sum_{\ell=0}^{\rho_r^{(h)}-1} (D_N c_{h,r,\ell})\, m^{N-\ell}(m+1)^{\ell} \in \Z$, and Lemma~\ref{lem:hp-det} gives $\det(Q_{h,r}) = (m^N D_N)^{n+1} \Delta(-1/m) \neq 0$.
+
+For~\eqref{eq:cleared-bound}, the $s = r$ denominator satisfies $\ell!\,(\rho_r^{(h)} - 1 - \ell)! = (\rho_r^{(h)} - 1)!/\binom{\rho_r^{(h)}-1}{\ell} \ge (N-1)!/2^N$. For each $s \neq r$, put $\theta := (r - s)/d \in (-1,1) \setminus \{0\}$ (so $|\theta|, 1 - |\theta| \ge 1/d$) and $\Pi_s := \prod_{\ell'=0}^{\rho_s^{(h)}-1} |\theta + \ell - \ell'|$. The at most three indices $\ell' \in \{\ell-1, \ell, \ell+1\} \cap \{0,\dots,\rho_s^{(h)}-1\}$ each contribute at least $1/d$ (product at least $d^{-3}$). For $0 \le \ell' \le \ell - 2$, $|\theta + \ell - \ell'| \ge \ell - \ell' - 1 \ge 1$, giving product at least $k_1!$ with $k_1 := \max(0, \ell - 1)$; for $\ell + 2 \le \ell' < \rho_s^{(h)}$, $|\theta + \ell - \ell'| \ge \ell' - \ell - 1 \ge 1$, giving product at least $k_2!$ with $k_2 := \max(0, \rho_s^{(h)} - 2 - \ell)$. By definition, $k_1 + k_2 \ge \max(0, \rho_s^{(h)} - 3) \ge \max(0, N - 3)$, while checking the cases $k_1 = 0$, $k_2 = 0$, and $k_1, k_2 \ge 1$ yields $k_1 + k_2 \le N - 1 < N$. Hence $k_1!\,k_2! = (k_1+k_2)!/\binom{k_1+k_2}{k_1} \ge \max(0, N-3)!/2^N$ and $\Pi_s \ge d^{-3}\max(0, N-3)!/2^N$. Using $N!/(N-1)! = N$, $(N+1)!/\max(0, N-3)! \le (N+1)^4$ (for $N = 1,2,3$: $2 \le 16$, $6 \le 81$, $24 \le 256$; for $N \ge 4$: $(N+1)N(N-1)(N-2) \le (N+1)^4$), and Lemma~\ref{lem:chebyshev}, we obtain
+\[
+  |D_N c_{h,r,\ell}| \le N \cdot 2^N \cdot \bigl(d^3 (N+1)^4 \cdot 2^N \cdot 16^{d(N+1)}\bigr)^n.
+\]
+By induction, $N + 1 \le 2^N$ for all $N \ge 1$, so $N < 2^N$, $(N+1)^4 \le 16^N$, $d^3 \le d^{3N}$, and $16^{d(N+1)} \le 256^{dN}$. Substituting yields~\eqref{eq:cleared-bound}. Since $m^{N-\ell}(m+1)^{\ell} \le (2m)^N$ and $\rho_r^{(h)} \le N + 1 \le 2^N$,
+\[
+  |Q_{h,r}| \le (N+1)(2m)^N \cdot 4^N \bigl(64 d^3 \cdot 256^d\bigr)^{nN}
+  \le 2^N (2m)^N \cdot 4^N \bigl(64 d^3 \cdot 256^d\bigr)^{nN}
+  = \bigl(C(n,d)\, m\bigr)^N.
+\]
+
+To bound $|R_h|$, observe first that for any integer $L \ge 0$, any real $x \in [L, L+1)$, and any integer $\nu \ge L + 1$,
+\[
+  \left|\binom{x}{\nu}\right|
+  = \left(\prod_{j=0}^{L} \frac{x - j}{j + 1}\right)
+    \left(\prod_{j=L+1}^{\nu-1} \frac{j - x}{j + 1}\right)
+  \le 1,
+\]
+because $0 \le x - j < L + 1 - j$ for $0 \le j \le L$ (so the first numerator is at most $(L+1)!$) and $0 < j - x \le j - L < j + 1$ for $L + 1 \le j \le \nu - 1$. Since $0 < 1/m \le 1/2 < 1$, expanding $(1 + 1/m)^{\ell}\eta^r = (1 + 1/m)^{\omega_r + \ell} = \sum_{\nu=0}^{\infty} \binom{\omega_r + \ell}{\nu} m^{-\nu}$ and summing over the finite set $I_h$ gives
+\[
+  R_h = m^N \sum_{(r,\ell) \in I_h} (D_N c_{h,r,\ell}) \left(1 + \frac{1}{m}\right)^{\omega_r + \ell}
+  = m^N \sum_{\nu=0}^{\infty} (D_N b_{h,\nu}) \left(-\frac{1}{m}\right)^{\nu},
+\]
+with $b_{h,\nu}$ as in~\eqref{eq:pade-taylor}. By Lemma~\ref{lem:hp-vanish}, $b_{h,\nu} = 0$ for $0 \le \nu < (n+1)N$. For $\nu \ge (n+1)N$ and $(r,\ell) \in I_h$, we have $\omega_r + \ell \in [\ell, \ell+1)$ and $\ell + 1 \le N + 1 \le (n+1)N \le \nu$, so $\bigl|\binom{\omega_r + \ell}{\nu}\bigr| \le 1$. Writing $M_0 := 4^N (32 d^3 \cdot 256^d)^{nN}$ and recalling $R = \# I_h = (n+1)N + 1$, we get $|D_N b_{h,\nu}| \le R M_0$. Since $1 - m^{-1} \ge 1/2$,
+\[
+  |R_h| \le m^N R M_0 \sum_{\nu=(n+1)N}^{\infty} m^{-\nu}
+  = \frac{R M_0\, m^{-nN}}{1 - m^{-1}}
+  \le 2 R M_0\, m^{-nN}.
+\]
+For all $n, N \ge 1$, we have $2((n+1)N + 1) \le 4^N \cdot 2^{nN}$: using $k + 1 \le 2^k$ ($k \ge 1$), at $N = 1$ we get $2(n+2) \le 2\cdot 2^n + 2^n < 4\cdot 2^n$, and for $N \ge 2$ we get $(n+1)N \le 2^n \cdot 2^N$ and $4 \le 2^N$, so $2((n+1)N + 1) \le 4\cdot 2^N \cdot 2^n \le 4^N \cdot 2^{nN}$. Thus $2((n+1)N + 1) M_0 \le 4^N \cdot 2^{nN} \cdot 4^N (32 d^3 \cdot 256^d)^{nN} = 16^N (64 d^3 \cdot 256^d)^{nN} = C(n,d)^N$, giving $|R_h| \le (C(n,d)\, m^{-n})^N$.
+\end{proof}
+
+\subsection{\texorpdfstring{$p$}{p}-Adic Approximants and Ultrametric Bounds}\label{sec:hp-padic}
+
+Fix a prime $p$ and integers $d \ge 2$, $1 \le n < d$, $N \ge 1$, $v \ge v_p(d) + 2$, and $1 \le k \le 8$ (covering $1 \le k \le \ell^2 - 1$ for $\ell \in \{2,3\} \setminus \{p\}$, with no congruence condition on $k$). Let $\eta_s := \sum_{i=0}^{\infty} \binom{1/d}{i}(kp^v)^i \in 1 + p\Zp$ be the binomial-series root of Lemma~\ref{lem:padic-trans}(i), and define for $0 \le h, r \le n$
+\begin{equation}\label{eq:padic-QR}
+  Q_{h,r}^{(p)} := D_N P_{h,r}(1 + kp^v), \qquad
+  R_h^{(p)} := \sum_{r=0}^{n} Q_{h,r}^{(p)} \eta_s^r \in \Zp.
+\end{equation}
+
+\begin{proposition}\label{prop:hp-padic}
+Let $p$ be a prime, and let $d \ge 2$, $1 \le n < d$, $N \ge 1$, $v \ge v_p(d) + 2$, and $1 \le k \le 8$ be integers. With $Q_{h,r}^{(p)}$ and $R_h^{(p)}$ as in~\eqref{eq:padic-QR}, we have $Q_{h,r}^{(p)} \in \Z$ for all $0 \le h, r \le n$, $\det(Q_{h,r}^{(p)})_{0 \le h, r \le n} \neq 0$, and, setting $C_p(n,d) := 72\bigl(64 d^3 \cdot 256^d\bigr)^n$ (independent of $p$),
+\begin{equation}\label{eq:padic-QR-bound}
+  \bigl|Q_{h,r}^{(p)}\bigr| \le \bigl(C_p(n,d)\, p^v\bigr)^N, \qquad
+  \bigl|R_h^{(p)}\bigr|_p \le \bigl(p^{1 + v_p(d)} p^{-v}\bigr)^{(n+1)N}
+  \qquad (0 \le h, r \le n).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:hp-arch}, $D_N c_{h,r,j} \in \Z$ for all $0 \le j < \rho_r^{(h)}$, so $Q_{h,r}^{(p)} = \sum_{j=0}^{\rho_r^{(h)}-1} (D_N c_{h,r,j})(1 + kp^v)^j \in \Z$. Since $-kp^v \in \Q^{\times}$, Lemma~\ref{lem:hp-det} gives $\det(Q_{h,r}^{(p)}) = D_N^{n+1}\Delta(-kp^v) \neq 0$. Moreover, $1 + kp^v \le 9p^v$, so using $\rho_r^{(h)} \le N + 1 \le 2^N$ and~\eqref{eq:cleared-bound},
+\[
+  \bigl|Q_{h,r}^{(p)}\bigr|
+  \le (N+1)(9p^v)^N \max_{0 \le j < \rho_r^{(h)}} |D_N c_{h,r,j}|
+  \le 2^N (9p^v)^N \cdot 4^N \bigl(64 d^3 \cdot 256^d\bigr)^{nN}
+  = \bigl(C_p(n,d)\, p^v\bigr)^N.
+\]
+
+For $|R_h^{(p)}|_p$, put $x := kp^v$ (so $|x|_p \le p^{-v}$). As in~\eqref{eq:padic-binom-term}, for all integers $a, \nu \ge 0$, the bound $v_p(\nu!) \le \nu$ gives $\bigl|\binom{a/d}{\nu}\bigr|_p \le p^{\nu(1 + v_p(d))}$ and hence $\bigl|\binom{a/d}{\nu} x^{\nu}\bigr|_p \le (p^{1 + v_p(d)} p^{-v})^{\nu} \le p^{-\nu}$ (since $v \ge v_p(d) + 2$). Thus $S_a := \sum_{\nu=0}^{\infty} \binom{a/d}{\nu} x^{\nu}$ is norm-summable in $\Qp$. By the Cauchy product and the polynomial Chu--Vandermonde identity, $S_{a_1 + a_2} = S_{a_1} S_{a_2}$ for all $a_1, a_2 \ge 0$. Since $S_1 = \eta_s$ and $S_d = 1 + x$, induction yields $S_{r + jd} = (1 + x)^j \eta_s^r$ for every $(r,j) \in I_h$. Recalling $\omega_r + j = (r + jd)/d$, multiplying by $D_N c_{h,r,j}$, and summing over $I_h$ gives
+\[
+  R_h^{(p)}
+  = \sum_{r=0}^{n} \sum_{j=0}^{\rho_r^{(h)}-1} (D_N c_{h,r,j}) \sum_{\nu=0}^{\infty} \binom{\omega_r + j}{\nu} x^{\nu}
+  = \sum_{\nu=0}^{\infty} (D_N b_{h,\nu}) (-x)^{\nu},
+\]
+with $b_{h,\nu}$ as in~\eqref{eq:pade-taylor}. By Lemma~\ref{lem:hp-vanish}, $D_N b_{h,\nu} = 0$ for $0 \le \nu < (n+1)N$. For every $\nu \ge (n+1)N$, since $|D_N c_{h,r,j}|_p \le 1$ and $\bigl|\binom{\omega_r + j}{\nu}\bigr|_p \le p^{\nu(1 + v_p(d))}$, the ultrametric inequality yields $|D_N b_{h,\nu}|_p \le p^{\nu(1 + v_p(d))}$, whence
+\[
+  \bigl|(D_N b_{h,\nu}) (-x)^{\nu}\bigr|_p
+  \le \bigl(p^{1 + v_p(d)} p^{-v}\bigr)^{\nu}
+  \le \bigl(p^{1 + v_p(d)} p^{-v}\bigr)^{(n+1)N},
+\]
+as $p^{1 + v_p(d)} p^{-v} \le p^{-1} < 1$. Applying the ultrametric inequality to the convergent sum $R_h^{(p)} = \sum_{\nu=(n+1)N}^{\infty} (D_N b_{h,\nu})(-x)^{\nu}$ gives the second bound in~\eqref{eq:padic-QR-bound}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:hp}}\label{sec:hp-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:hp}]
+Let $Q(Y) = \sum_{r=0}^{n} a_r Y^r \in \Z[Y]$ be nonzero (with $0 \le \deg Q \le n$), and set $v_Q := (a_0, \dots, a_n) \in \Z^{n+1} \setminus \{0\}$ and $H := H(Q) = \max_{0 \le r \le n} |a_r| \ge 1$. We first note three elementary facts shared by both parts.
+
+\emph{(1) Minimal exponent.} For any reals $A > 1$ and $K > 1$, choosing an integer $N_0 > K/(A - 1)$, Bernoulli's inequality gives $A^{N_0} \ge 1 + N_0(A - 1) > K$. Thus there is a smallest integer $N \ge 1$ with $A^N \ge K$; since $A^0 = 1 < K$, minimality gives $K \le A^N < AK$.
+
+\emph{(2) Exponent comparison.} For any reals $\Gamma, X > 0$ with $X \ge \Gamma^{2n^2+3n}$ and any integer $N \ge 1$, the identity $2n + n(2n+1) = 2n^2 + 3n$ yields $((\Gamma X)^n)^2 (\Gamma^n)^{2n+1} = \Gamma^{2n^2+3n} X^{2n} \le X^{2n+1}$, so $(\Gamma X)^{2nN} \le (X/\Gamma^n)^{(2n+1)N}$. Taking positive square roots gives
+\begin{equation}\label{eq:hp-exp-ineq}
+  (\Gamma X)^{nN} \le \bigl((X / \Gamma^n)^N\bigr)^{n+1/2}.
+\end{equation}
+
+\emph{(3) Row replacement and column shear.} Given any nonsingular $(n+1) \times (n+1)$ integer matrix $M_0$ with rows $\mathbf{r}_0, \dots, \mathbf{r}_n$, write $c = (c_0, \dots, c_n) := v_Q M_0^{-1} \in \Q^{n+1}$, so $v_Q = \sum_{h=0}^{n} c_h \mathbf{r}_h$. Since $v_Q \neq 0$, some $c_{h_0} \neq 0$; replacing row $h_0$ of $M_0$ by $v_Q$ yields an integer matrix $M$ with $\det M = c_{h_0}\det M_0 \neq 0$ by multilinearity and alternation. Over any commutative ring containing $\Z$ and an element $\theta$, right-multiplying $M$ by the lower-triangular unipotent matrix $U(\theta)$ with $U_{r,0}(\theta) := \theta^r$, $U_{r,r}(\theta) := 1$ ($1 \le r \le n$), and other entries $0$ gives $\det(M U(\theta)) = \det M$, leaves columns $1, \dots, n$ unchanged, and puts $\sum_{r=0}^{n} M_{h,r}\theta^r$ in entry $(h,0)$. Note also that in $S_{n+1}$, left multiplication by $(h\;0)$ shows each fiber $\{\sigma \in S_{n+1} : \sigma(0) = h\}$ has cardinality $n!$.
+
+\medskip
+\noindent\emph{Proof of~(i).}
+Put $C := C(n,d)$, $L := Q(\eta)$, and $A := m/C^n$. Since $C > 2$ and $m \ge C^{2n^2+3n}$, we have $m > 2$ and $A \ge C^{2n^2+2n} > 2 > 1$, while $2n\,n!\,H \ge 2 > 1$. Let $N \ge 1$ be the smallest integer with $A^N \ge 2n\,n!\,H$, so $A^N < 2n\,n!\,AH$. Apply Proposition~\ref{prop:hp-arch} with this $N$ to form $M_0 := (Q_{h,r})_{0 \le h, r \le n}$, replace a suitable row $h_0$ by $v_Q$ to obtain an integer matrix $M$ with $|\det M| \ge 1$, and set $\widetilde{M} := M U(\eta)$ over $\R$. Then $\widetilde{M}_{h_0, 0} = L$, $\widetilde{M}_{h, 0} = R_h$ for $h \neq h_0$, and $\widetilde{M}_{h, j} = M_{h, j}$ for $1 \le j \le n$. In the Leibniz expansion $\det \widetilde{M} = \sum_{\sigma \in S_{n+1}} \operatorname{sgn}(\sigma) \prod_{j=0}^{n} \widetilde{M}_{\sigma(j), j}$, each of the $n!$ permutations with $\sigma(0) = h_0$ has $|\widetilde{M}_{\sigma(0),0}| = |L|$ and $|\widetilde{M}_{\sigma(j),j}| = |Q_{\sigma(j),j}| \le (Cm)^N$ for $1 \le j \le n$ by~\eqref{eq:arch-QR-bound}, contributing at most $|L|(Cm)^{nN}$. Each of the $n\cdot n!$ permutations with $\sigma(0) \neq h_0$ has $|\widetilde{M}_{\sigma(0),0}| = |R_{\sigma(0)}| \le (Cm^{-n})^N$, one factor $|\widetilde{M}_{h_0, j_0}| = |a_{j_0}| \le H$ at $j_0 := \sigma^{-1}(h_0) \in \{1,\dots,n\}$, and $n - 1$ factors $|Q_{\sigma(j),j}| \le (Cm)^N$, contributing at most $H(Cm)^{(n-1)N}(Cm^{-n})^N = HA^{-N}$. By the triangle inequality,
+\[
+  1 \le |\det \widetilde{M}| \le n!\,|L|\,(Cm)^{nN} + n \cdot n!\, H A^{-N}.
+\]
+Since $n\cdot n!\,HA^{-N} \le 1/2$, we get $|L| \ge (2\,n!\,(Cm)^{nN})^{-1}$. Applying~\eqref{eq:hp-exp-ineq} with $\Gamma = C$ and $X = m$, together with $A^N < 2n\,n!\,AH$ and $A < m$, gives $(Cm)^{nN} \le (A^N)^{n+1/2} \le (2n\,n!\,m)^{n+1/2} H^{n+1/2}$, whence $|Q(\eta)| = |L| \ge c_1(n,m)\, H^{-(n+1/2)}$.
+
+\medskip
+\noindent\emph{Proof of~(ii).}
+Put $B := B_p(n,d)$, $C_p := C_p(n,d) = 72(64 d^3 \cdot 256^d)^n$, and $A_p := p^v/B^n$. Since $C_p > 2$, we have $B = C_p p^{2(1+v_p(d))} > \max(2, p^{2(1+v_p(d))})$, and $2n^2 + 3n \ge 5$ yields $p^v \ge B^5 > p^{10(1+v_p(d))} > p^{v_p(d)+2}$ (as $10v_p(d) + 10 > v_p(d) + 2$). Hence $v \ge v_p(d) + 2$, and since $1 \le k \le \ell^2 - 1 \le 8$, both Lemma~\ref{lem:padic-trans}(i) and Proposition~\ref{prop:hp-padic} apply.
+
+We first reduce to the binomial root $\eta_s := \sum_{i=0}^{\infty} \binom{1/d}{i}(kp^v)^i \in 1 + p\Zp$ of Lemma~\ref{lem:padic-trans}(i), which satisfies $\eta_s^d = 1 + kp^v = \eta^d$ and $|\eta_s - 1|_p \le p^{-1}$ (so $|\eta_s|_p = 1$). Set $\delta_2 := 1/4$ and $\delta_p := 1/p$ for odd $p$. We claim that any $w \in \Qp$ with $w^d = 1$ and $|w - 1|_p \le \delta_p$ equals $1$. Indeed, if $u \in \Qp$ satisfies $u^r = 1$ ($p \nmid r$), $|u - 1|_p < 1$, and $x := u - 1 \neq 0$, then in $0 = rx + \sum_{j=2}^{r}\binom{r}{j} x^j$ we have $|rx|_p = |x|_p > |x|_p^2 \ge \bigl|\binom{r}{j}x^j\bigr|_p$ for all $j \ge 2$, contradicting the ultrametric inequality. Similarly, if $u^p = 1$, $|u - 1|_p \le \delta_p$, and $x := u - 1 \neq 0$, then in $0 = px + \sum_{j=2}^{p-1}\binom{p}{j} x^j + x^p$ (middle sum empty for $p = 2$) we have $|px|_p = p^{-1}|x|_p$, while $p \mid \binom{p}{j}$ gives $\bigl|\binom{p}{j}x^j\bigr|_p \le p^{-1}|x|_p^2 < p^{-1}|x|_p$ for $2 \le j \le p-1$, and $|x^p|_p \le \frac{1}{4}|x|_2 < \frac{1}{2}|x|_2$ (if $p = 2$) or $|x^p|_p \le p^{-(p-1)}|x|_p < p^{-1}|x|_p$ (if $p \ge 3$), again a contradiction. Writing $d = p^s r$ with $s = v_p(d)$ and $p \nmid r$, telescoping gives $|w^t - 1|_p \le |w - 1|_p \le \delta_p$ for all $t \ge 0$ (as $|w|_p \le 1$). The coprime case applied to $w^{p^s}$ yields $w^{p^s} = 1$, and $s$ applications of the prime case yield $w = 1$.
+
+Setting $\zeta := \eta/\eta_s \in \Qp$, we have $\zeta^d = 1$ and $|\zeta - 1|_p = |(\eta - 1) - (\eta_s - 1)|_p \le p^{-1}$. For odd $p$, the claim gives $\zeta = 1$, so $\eta = \eta_s$. For $p = 2$, $|\zeta + 1|_2 = |(\zeta - 1) + 2|_2 \le 1/2$ gives $|\zeta^2 - 1|_2 \le 1/4 = \delta_2$, and $(\zeta^2)^d = 1$ yields $\zeta^2 = 1$, so $\eta = \pm \eta_s$. If $\eta = -\eta_s$, replacing $Q(Y)$ by $Q(-Y) \in \Z[Y]$ preserves nonvanishing, degree, and naive height; thus we may assume $\eta = \eta_s$.
+
+Set $L := Q(\eta_s) \in \Zp$. Since $A_p \ge B^{2n^2+2n} > 2 > 1$ and $2(n+1)!\,H \ge 4 > 1$, let $N \ge 1$ be minimal with $A_p^N \ge 2(n+1)!\,H$, so $A_p^N < 2(n+1)!\,A_p H$. Apply Proposition~\ref{prop:hp-padic} to form $M_0 := (Q_{h,r}^{(p)})_{0 \le h, r \le n}$, and replace a suitable row $h_0$ by $v_Q$ to obtain an integer matrix $M$ with $\det M \neq 0$, hence $|\det M|\,|\det M|_p \ge 1$. Each term in the Leibniz expansion of $\det M$ contains one entry from row $h_0$ (of modulus at most $H$) and $n$ entries bounded by $(C_p p^v)^N$ via~\eqref{eq:padic-QR-bound}, so since $C_p \le B$,
+\[
+  |\det M| \le (n+1)!\, H (C_p p^v)^{nN} \le (n+1)!\, H (B p^v)^{nN}.
+\]
+Put $\widetilde{M} := M U(\eta_s)$ over $\Zp$; then $\det \widetilde{M} = \det M$, $\widetilde{M}_{h_0, 0} = L$, $\widetilde{M}_{h, 0} = R_h^{(p)}$ for $h \neq h_0$, and $|\widetilde{M}_{h, j}|_p \le 1$ for $1 \le j \le n$. By the ultrametric inequality on the Leibniz expansion of $\det \widetilde{M}$, $|\det M|_p \le \max\bigl(|L|_p, \max_{h \neq h_0} |R_h^{(p)}|_p\bigr)$. Because $n + 1 \le 2n$, we have $C_p^n p^{(n+1)(1+v_p(d))} \le (C_p p^{2(1+v_p(d))})^n = B^n$, so for every $h \neq h_0$,~\eqref{eq:padic-QR-bound} gives
+\[
+  |\det M|\,\bigl|R_h^{(p)}\bigr|_p
+  \le (n+1)!\, H \bigl(C_p^n p^{nv} \cdot p^{(n+1)(1+v_p(d))} p^{-(n+1)v}\bigr)^N
+  \le (n+1)!\, H A_p^{-N}
+  \le \frac{1}{2} < 1.
+\]
+Hence $|\det M|\,|\det M|_p \ge 1$ forces $|\det M|\,|L|_p \ge 1$. Applying~\eqref{eq:hp-exp-ineq} with $\Gamma = B$ and $X = p^v$, together with $A_p^N < 2(n+1)!\,A_p H$ and $A_p < p^v$, gives $(Bp^v)^{nN} \le (A_p^N)^{n+1/2} < (2(n+1)!\,p^v)^{n+1/2} H^{n+1/2}$, and therefore
+\[
+  |Q(\eta_s)|_p = |L|_p
+  \ge \frac{1}{(n+1)!\, H (B p^v)^{nN}}
+  \ge c_1^{(p)}(n,v)\, H^{-(n+3/2)}. \qedhere
+\]
+\end{proof}
+
+\section{The Archimedean Epoch-Gated Dyadic Construction}\label{sec:arch-constr}
+
+We now construct the archimedean Cantor set $\Phi(\{0, 1\}^{\N}) \subset (\tfrac{5}{4}, \tfrac{7}{4})$ of Theorem~\ref{thm:arch}. As explained in Section~\ref{sec:intro}, applying Theorem~\ref{thm:hp}(i) at stage~$k$ introduces the rapidly decaying factor $c_1(n, m_{d_k})$. To prevent this decay from overwhelming the height $H_{k-1}$ when a new degree $d_k$ is introduced, we introduce uniform computable height envelopes $(H_k^{\low})_{k \ge 1}$ and $(H_k^{\high})_{k \ge 1}$ that depend only on the degree sequence $(d_k)_{k \ge 1}$ and not on the binary branch $\varepsilon \in \{0, 1\}^{\N}$. Within Epoch~$D$, the degrees repeat full cycles $(2, 3, \dots, D)$ until $H_k^{\low}$ surpasses the gating threshold $T(D + 1)$. Subsection~\ref{sec:arch-gen} defines the generators $\eta_d$, gating thresholds $T(D)$, and uniform height envelopes. Subsection~\ref{sec:arch-tree} constructs the dyadic tree $\alpha_k(\varepsilon)$ via finite dyadic bisection and establishes convergence, approximation rates, and Cantor separation (Lemma~\ref{lem:arch-tree}). Subsection~\ref{sec:arch-gap} proves epoch termination, bounded gaps, and the gating bound (Lemma~\ref{lem:arch-epoch}). Subsection~\ref{sec:arch-comp} proves the effective computability of the entire construction, including the root-clearing step and explicit stage-$(M+1)$ rational approximants (Lemma~\ref{lem:arch-comp}).
+
+\subsection{Generators, Gating Thresholds, and Height Envelopes}\label{sec:arch-gen}
+
+Throughout Sections~\ref{sec:arch-constr} and~\ref{sec:real-complex}, we fix a nondecreasing sequence of integers $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4d^2$ for all $d \ge 2$. (In the proof of Theorem~\ref{thm:arch}, a general sequence $(\tau_d)_{d \ge 2}$ with $\tau_d \ge 4d^2$ is replaced by $\tilde{\tau}_d := \max_{2 \le j \le d} \tau_j$.)
+
+For each integer $d \ge 2$, set
+\begin{equation}\label{eq:arch-md}
+  m_d := 4\, C(d - 1, d)^{2d^2} + 2, \qquad
+  \eta_d := \left(1 + \frac{1}{m_d}\right)^{1/d} \in (1, 2).
+\end{equation}
+Since $C(n, d)$ in~\eqref{eq:Cnd} is strictly increasing in~$n$ for $1 \le n < d$ and $2(d - 1)^2 + 3(d - 1) = 2d^2 - d - 1 < 2d^2$, we have $m_d > C(n, d)^{2n^2 + 3n}$ for every $1 \le n < d$, and $m_d \equiv 2 \pmod{4}$. By Theorem~\ref{thm:hp}(i), for every $d \ge 2$, every $1 \le n < d$, and every nonzero $Q \in \Z[Y]$ of degree at most~$n$,
+\begin{equation}\label{eq:arch-meas}
+  |Q(\eta_d)| \ge c_1(n, m_d)\, H(Q)^{-(n + 1/2)}.
+\end{equation}
+For $1 \le n < d$, define
+\begin{equation}\label{eq:arch-c2}
+  c_2(n, d) := c_1(n, m_d)\, 4^{-(n + 1)(n + 1/2)} \in (0, 1),
+\end{equation}
+and for each integer $D \ge 3$, define the epoch gating threshold
+\begin{equation}\label{eq:arch-T}
+  T(D) := \max_{1 \le n < D}
+  \left\lceil
+    \left(\frac{2 D^2 2^D}{c_2(n, D)}\right)^{2(D + 2)/\tau_2}
+  \right\rceil.
+\end{equation}
+Each $T(D)$ is an integer at least~$2$, and for every $1 \le n < D$ we have $n + \frac{3}{2} < D + 2$ and hence
+\begin{equation}\label{eq:arch-T-ineq}
+  T(D)^{\frac{\tau_2}{2(n + 3/2)}}
+  \ge T(D)^{\frac{\tau_2}{2(D + 2)}}
+  \ge \frac{2 D^2 2^D}{c_2(n, D)}
+  \ge \frac{2 n^2 2^n}{c_2(n, D)}
+  > \frac{1}{c_2(n, D)}.
+\end{equation}
+
+Let $e_1 \ge 2$ be the smallest integer such that $q_1 := 2^{e_1}$ satisfies $(m_2 q_1^2)^4 \ge 4 / c_2(1, 2)$, and set
+\[
+  q_1^{\low} = q_1^{\high} := q_1, \qquad d_1 := 2, \qquad
+  H_1^{\low} := m_2 q_1^2, \qquad H_1^{\high} := 2 m_2 (4 q_1)^2.
+\]
+We construct $(d_k)_{k \ge 1}$ in successive epochs $D = 2, 3, 4, \dots$, maintaining at each step $k \ge 2$ the recursive updates
+\begin{align}
+  q_k^{\low} &:= 32 \bigl(H_{k-1}^{\low}\bigr)^{\tau_{d_{k-1}}}, &
+  H_k^{\low} &:= m_{d_k} \bigl(q_k^{\low}\bigr)^{d_k}, \label{eq:arch-env-low} \\
+  q_k^{\high} &:= 64 \bigl(H_{k-1}^{\high}\bigr)^{\tau_{d_{k-1}}}, &
+  H_k^{\high} &:= 2 m_{d_k} \bigl(4 q_k^{\high}\bigr)^{d_k}. \label{eq:arch-env-high}
+\end{align}
+Epoch~$2$ starts at $k = 1$ with $d_1 = 2$ and appends $d_k = 2$ repeatedly until $H_k^{\low} \ge T(3)$, at which point Epoch~$2$ ends. Inductively, for each $D \ge 3$, Epoch~$D$ appends one or more full cycles $(2, 3, \dots, D)$ (in increasing order of degree) until the index~$k$ at the end of a cycle satisfies $H_k^{\low} \ge T(D + 1)$, at which point Epoch~$D$ ends and Epoch~$D + 1$ begins.
+
+\subsection{The Dyadic Tree of Approximants}\label{sec:arch-tree}
+
+For each integer $d \ge 2$ and each integer $s \ge 0$, define the dyadic rational lower approximant $\widehat{\eta}_d(s) \in 2^{-s}\Z$ to $\eta_d$ by $s$~steps of bisection starting from $[u_0, v_0] := [1, 2]$: for $0 \le j < s$, let $w_j := (u_j + v_j)/2 = a_j / b_j$ (with $a_j \in \N$ and $b_j := 2^{j+1}$), set $[u_{j+1}, v_{j+1}] := [w_j, v_j]$ if the exact integer inequality $m_d a_j^d \le (m_d + 1) b_j^d$ holds (equivalently, $m_d w_j^d \le m_d + 1$), and set $[u_{j+1}, v_{j+1}] := [u_j, w_j]$ otherwise; finally put $\widehat{\eta}_d(s) := u_s$. Since $v_j - u_j = 2^{-j}$ and $1 < \eta_d < 2$ satisfies $m_d \eta_d^d = m_d + 1$ with $t \mapsto m_d t^d$ strictly increasing on $[0, \infty)$, induction on~$j$ gives
+\[
+  \widehat{\eta}_d(s) \le \eta_d < \widehat{\eta}_d(s) + 2^{-s}
+  \qquad (d \ge 2,\ s \ge 0).
+\]
+
+Now let $\varepsilon = (\varepsilon_2, \varepsilon_3, \dots) \in \{0, 1\}^{\N}$ be any binary sequence. We recursively define algebraic numbers $\alpha_k = \alpha_k(\varepsilon)$ of degree $d_k$ and height $H_k = H_k(\varepsilon) := H(\alpha_k(\varepsilon))$ as follows. At $k = 1$, set $p_1 := 5 \cdot 2^{e_1 - 2} = \tfrac{5}{4} q_1 \in \Z$ and
+\[
+  \alpha_1(\varepsilon) := \frac{p_1 + \eta_2}{q_1} = \frac{5}{4} + \frac{\eta_2}{q_1} \in \left(\frac{5}{4}, \frac{13}{8}\right).
+\]
+For $k \ge 2$, having defined $\alpha_{k-1} = \alpha_{k-1}(\varepsilon)$ and $H_{k-1} = H(\alpha_{k-1})$, let $e_k = e_k(\varepsilon)$ be the smallest positive integer such that
+\begin{equation}\label{eq:arch-ek}
+  q_k = q_k(\varepsilon) := 2^{e_k} \ge 32 H_{k-1}^{\tau_{d_{k-1}}},
+\end{equation}
+so that
+\begin{equation}\label{eq:arch-qk}
+  32 H_{k-1}^{\tau_{d_{k-1}}} \le q_k < 64 H_{k-1}^{\tau_{d_{k-1}}}.
+\end{equation}
+Setting $s_k := e_k + 2$, define the rational upper approximant $\alpha_{k-1}^+$, the integer $p_k = p_k(\varepsilon)$, and the algebraic number $\alpha_k = \alpha_k(\varepsilon)$ by
+\begin{equation}\label{eq:arch-pk}
+\begin{aligned}
+  \alpha_{k-1}^+ &:= \frac{p_{k-1} + \widehat{\eta}_{d_{k-1}}(s_k) + 2^{-s_k}}{q_{k-1}}, \\
+  p_k &:= \left\lfloor q_k\!\left(\alpha_{k-1}^+ + \frac{1 + 2\varepsilon_k}{8}\, H_{k-1}^{-\tau_{d_{k-1}}}\right) - \widehat{\eta}_{d_k}(s_k) \right\rfloor + 1,
+  \qquad
+  \alpha_k := \frac{p_k + \eta_{d_k}}{q_k}.
+\end{aligned}
+\end{equation}
+
+\begin{lemma}\label{lem:arch-tree}
+For every $\varepsilon \in \{0, 1\}^{\N}$ and every $k \ge 1$:
+\begin{enumerate}[\rm (i)]
+\item $\alpha_k(\varepsilon) \in (\tfrac{5}{4}, \tfrac{7}{4})$, $0 < p_k(\varepsilon) < 2 q_k(\varepsilon)$, $\deg(\alpha_k(\varepsilon)) = d_k$, $q_k^{\low} \le q_k(\varepsilon) \le q_k^{\high}$, and
+\begin{equation}\label{eq:arch-hk}
+  H_k^{\low} \le m_{d_k} q_k(\varepsilon)^{d_k} \le H_k(\varepsilon) \le 2 m_{d_k} (4 q_k(\varepsilon))^{d_k} \le H_k^{\high}.
+\end{equation}
+\item For every $k \ge 2$,
+\begin{equation}\label{eq:arch-step}
+  \frac{1 + 2\varepsilon_k}{8}\, H_{k-1}^{-\tau_{d_{k-1}}}
+  < \alpha_k(\varepsilon) - \alpha_{k-1}(\varepsilon)
+  \le \frac{11 + 16\varepsilon_k}{64}\, H_{k-1}^{-\tau_{d_{k-1}}}.
+\end{equation}
+\item The limit $\Phi(\varepsilon) := \lim_{k \to \infty} \alpha_k(\varepsilon)$ exists, lies in $(\tfrac{5}{4}, \tfrac{7}{4})$, and satisfies
+\begin{equation}\label{eq:arch-limit}
+  \frac{1}{8}\, H_k(\varepsilon)^{-\tau_{d_k}}
+  < \Phi(\varepsilon) - \alpha_k(\varepsilon)
+  < \frac{1}{2}\, H_k(\varepsilon)^{-\tau_{d_k}}
+  \qquad (k \ge 1).
+\end{equation}
+\item If $\varepsilon, \varepsilon' \in \{0, 1\}^{\N}$ agree on indices $2, \dots, k - 1$ and satisfy $\varepsilon_k = 0$, $\varepsilon'_k = 1$ ($k \ge 2$), then
+\[
+  \Phi(\varepsilon') - \Phi(\varepsilon) > \frac{3}{16}\, H_{k-1}(\varepsilon)^{-\tau_{d_{k-1}}}.
+\]
+In particular, $\Phi \colon \{0, 1\}^{\N} \to (\tfrac{5}{4}, \tfrac{7}{4})$ is a continuous injection, and hence a homeomorphism onto its compact image.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We prove (i) and (ii) jointly by induction on~$k$. At $k = 1$, since $q_1 \ge 4$ and $1 < \eta_2 < \tfrac{3}{2}$, we have $\alpha_1 \in (\tfrac{5}{4}, \tfrac{13}{8}) \subset (\tfrac{5}{4}, \tfrac{7}{4})$ and $p_1 = \tfrac{5}{4} q_1 \in (0, 2 q_1)$; Lemma~\ref{lem:arch-trans} gives $\deg(\alpha_1) = 2$ and $H_1^{\low} \le H_1 \le H_1^{\high}$, while $q_1^{\low} = q_1 = q_1^{\high}$.
+
+Assume (i) holds up to $k - 1$ ($k \ge 2$) and (ii) holds up to $k - 1$. Put $x_k := q_k\bigl(\alpha_{k-1} + \frac{1 + 2\varepsilon_k}{8} H_{k-1}^{-\tau_{d_{k-1}}}\bigr) - \eta_{d_k}$ and $y_k := q_k\bigl(\alpha_{k-1}^+ + \frac{1 + 2\varepsilon_k}{8} H_{k-1}^{-\tau_{d_{k-1}}}\bigr) - \widehat{\eta}_{d_k}(s_k)$, and set $\delta_k := y_k - x_k = \frac{q_k}{q_{k-1}}(\widehat{\eta}_{d_{k-1}}(s_k) + 2^{-s_k} - \eta_{d_{k-1}}) + (\eta_{d_k} - \widehat{\eta}_{d_k}(s_k))$. Since $0 < \widehat{\eta}_{d_{k-1}}(s_k) + 2^{-s_k} - \eta_{d_{k-1}} \le 2^{-s_k}$, $0 \le \eta_{d_k} - \widehat{\eta}_{d_k}(s_k) < 2^{-s_k}$, $q_k 2^{-s_k} = \frac{1}{4}$, $q_{k-1} \ge 4$ (as $q_1 = 2^{e_1} \ge 4$ and $q_j \ge 32$ for $j \ge 2$), and $e_k \ge 5$ (as $q_k \ge 32$), we obtain
+$0 < \delta_k < \frac{1}{4 q_{k-1}} + 2^{-(e_k + 2)} \le \frac{1}{16} + \frac{1}{128} = \frac{9}{128} < \frac{1}{2}$.
+By~\eqref{eq:arch-pk} and the inequality $y_k < \lfloor y_k \rfloor + 1 \le y_k + 1$, it follows that $x_k < p_k \le x_k + \frac{3}{2}$, i.e., $0 < p_k - x_k \le \frac{3}{2}$. Dividing by $q_k$ and using $1/q_k \le \frac{1}{32} H_{k-1}^{-\tau_{d_{k-1}}}$ from~\eqref{eq:arch-qk} yields
+\[
+  \frac{1 + 2\varepsilon_k}{8}\, H_{k-1}^{-\tau_{d_{k-1}}}
+  < \alpha_k - \alpha_{k-1}
+  \le \left(\frac{1 + 2\varepsilon_k}{8} + \frac{3}{2 \cdot 32}\right) H_{k-1}^{-\tau_{d_{k-1}}}
+  = \frac{11 + 16\varepsilon_k}{64}\, H_{k-1}^{-\tau_{d_{k-1}}},
+\]
+establishing~\eqref{eq:arch-step}. Moreover, for every $2 \le j \le k - 1$, \eqref{eq:arch-qk} and~\eqref{eq:arch-hk} give
+\[
+  H_j \ge m_{d_j} q_j^{d_j} \ge 2 \bigl(32 H_{j-1}^{\tau_{d_{j-1}}}\bigr)^2
+  = 2048 H_{j-1}^{2\tau_{d_{j-1}}} > 100 H_{j-1}^{\tau_{d_{j-1}}},
+\]
+and since $\tau_{d_j} \ge 16 \ge 1$,
+\begin{equation}\label{eq:arch-decay}
+  H_j^{-\tau_{d_j}} \le H_j^{-1} < \frac{1}{100}\, H_{j-1}^{-\tau_{d_{j-1}}}.
+\end{equation}
+Because $H_1 \ge 16 m_2 > 16$, summing~\eqref{eq:arch-step} (with $\frac{11 + 16\varepsilon_j}{64} \le \frac{27}{64}$) yields
+\[
+  \alpha_k - \alpha_1 = \sum_{j=2}^{k} (\alpha_j - \alpha_{j-1})
+  \le \frac{27}{64} \sum_{j=1}^{k-1} H_j^{-\tau_{d_j}}
+  < \frac{27}{64} \cdot \frac{100}{99}\, H_1^{-16}
+  = \frac{75}{176}\, H_1^{-16} < \frac{1}{8}.
+\]
+Hence $\alpha_k \in (\tfrac{5}{4}, \tfrac{7}{4})$. Since $1 < \eta_{d_k} < 2$ and $q_k \ge 32 H_{k-1}^{16} > 8$, we obtain $p_k = q_k \alpha_k - \eta_{d_k} > \frac{5}{4} q_k - 2 > 0$ and $p_k < \frac{7}{4} q_k - 1 < 2 q_k$. Lemma~\ref{lem:arch-trans} yields $\deg(\alpha_k) = d_k$ and $m_{d_k} q_k^{d_k} \le H_k \le 2 m_{d_k} (4 q_k)^{d_k}$. Combining~\eqref{eq:arch-qk} with $H_{k-1}^{\low} \le H_{k-1} \le H_{k-1}^{\high}$ gives $q_k^{\low} \le q_k \le q_k^{\high}$ and~\eqref{eq:arch-hk}.
+
+For (iii), $(\alpha_k)_{k \ge 1}$ is strictly increasing and bounded above by $\frac{7}{4}$, so $\Phi(\varepsilon) = \lim_{k \to \infty} \alpha_k(\varepsilon)$ exists in $(\tfrac{5}{4}, \tfrac{7}{4})$. The lower bound in~\eqref{eq:arch-limit} follows from $\Phi(\varepsilon) - \alpha_k > \alpha_{k+1} - \alpha_k > \frac{1}{8} H_k^{-\tau_{d_k}}$, while the upper bound follows from~\eqref{eq:arch-decay} (valid for all $j \ge 2$):
+\[
+  \Phi(\varepsilon) - \alpha_k = \sum_{j=k}^{\infty} (\alpha_{j+1} - \alpha_j)
+  \le \frac{27}{64}\, H_k^{-\tau_{d_k}} \sum_{r=0}^{\infty} \left(\frac{1}{100}\right)^{r}
+  = \frac{75}{176}\, H_k^{-\tau_{d_k}} < \frac{1}{2}\, H_k^{-\tau_{d_k}}.
+\]
+
+For (iv), if $\varepsilon$ and $\varepsilon'$ agree on $2, \dots, k - 1$ with $\varepsilon_k = 0$ and $\varepsilon'_k = 1$, then $\alpha_{k-1}(\varepsilon) = \alpha_{k-1}(\varepsilon')$ and $H_{k-1}(\varepsilon) = H_{k-1}(\varepsilon')$. By~\eqref{eq:arch-step}, \eqref{eq:arch-limit}, and~\eqref{eq:arch-decay},
+\[
+  \Phi(\varepsilon) < \alpha_k(\varepsilon) + \frac{1}{2}\, H_k(\varepsilon)^{-\tau_{d_k}}
+  < \alpha_{k-1} + \left(\frac{11}{64} + \frac{1}{200}\right) H_{k-1}^{-\tau_{d_{k-1}}},
+\]
+whereas $\Phi(\varepsilon') > \alpha_k(\varepsilon') > \alpha_{k-1} + \frac{3}{8} H_{k-1}^{-\tau_{d_{k-1}}}$. Subtracting gives $\Phi(\varepsilon') - \Phi(\varepsilon) > (\frac{3}{8} - \frac{11}{64} - \frac{1}{200}) H_{k-1}^{-\tau_{d_{k-1}}} = \frac{317}{1600} H_{k-1}^{-\tau_{d_{k-1}}} > \frac{3}{16} H_{k-1}^{-\tau_{d_{k-1}}}$.
+Continuity of $\Phi$ on $\{0, 1\}^{\N}$ follows from $|\Phi(\varepsilon) - \Phi(\varepsilon')| < \frac{1}{2} (H_{k-1}^{\low})^{-16}$ whenever $\varepsilon, \varepsilon'$ agree up to $k - 1$ (since $H_j^{\low} \to \infty$ as $j \to \infty$). As $\{0, 1\}^{\N}$ is compact and $(\tfrac{5}{4}, \tfrac{7}{4})$ is Hausdorff, $\Phi$ is a homeomorphism onto its compact image.
+\end{proof}
+
+\subsection{Epoch Termination and Bounded Gaps}\label{sec:arch-gap}
+
+We next verify that every epoch terminates in finitely many steps and establish the degree-occurrence, bounded-gap, and gating properties needed in Section~\ref{sec:real-complex}.
+
+\begin{lemma}\label{lem:arch-epoch}
+Every epoch $D \ge 2$ terminates in finitely many effectively computable steps. Consequently:
+\begin{enumerate}[\rm (i)]
+\item Every integer $d \ge 2$ occurs infinitely often in the sequence $(d_k)_{k \ge 1}$.
+\item For every integer $n \ge 1$, let $K_0(n)$ denote the least index~$k$ such that $d_k = n + 1$ (so $K_0(1) = 1$, and for $n \ge 2$, $K_0(n)$ is the first occurrence of $n + 1$ in Epoch~$n + 1$). If $k_1 < k_2$ are any two consecutive indices with $k_1 \ge K_0(n)$ and $d_{k_1} > n$, $d_{k_2} > n$, then either $k_2 = k_1 + 1$, or else $k_2 = k_1 + n$ with $(d_{k_1+1}, \dots, d_{k_2-1}) = (2, 3, \dots, n)$ and $d_{k_2} = n + 1$.
+\item For every $k \ge 2$ with $d_k \ge 3$, we have $H_{k-1}(\varepsilon) \ge H_{k-1}^{\low} \ge T(d_k)$ for all $\varepsilon \in \{0, 1\}^{\N}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+At every step $k \ge 2$, \eqref{eq:arch-env-low} and $\tau_{d_{k-1}} \ge 16$ give $H_k^{\low} = m_{d_k}\bigl(32(H_{k-1}^{\low})^{\tau_{d_{k-1}}}\bigr)^{d_k} > (H_{k-1}^{\low})^2$. Since $H_1^{\low} \ge 16$, induction gives
+\begin{equation}\label{eq:arch-hlow-growth}
+  H_k^{\low} \ge 16^{2^{k-1}} \qquad (k \ge 1),
+\end{equation}
+so $H_k^{\low}$ strictly increases and exceeds $T(D + 1)$ after finitely many effectively bounded cycles of Epoch~$D$. Thus every epoch terminates and every $d \ge 2$ occurs infinitely often.
+
+For (ii), when $n = 1$, every $d_k \ge 2 > 1$, so $K_0(1) = 1$ and $k_2 = k_1 + 1$ always holds. For $n \ge 2$, $k_1 \ge K_0(n)$ lies in some Epoch~$D' \ge n + 1$, whose cycles have the form $(2, 3, \dots, D')$. If $d_{k_1} < D'$, then $d_{k_1 + 1} = d_{k_1} + 1 > n$, so $k_2 = k_1 + 1$. If $d_{k_1} = D'$ ends its cycle, the next cycle begins with $2, 3, \dots, n, n + 1$, so $k_2 = k_1 + n$ with $(d_{k_1 + 1}, \dots, d_{k_2 - 1}) = (2, 3, \dots, n)$ and $d_{k_2} = n + 1$.
+
+For (iii), if $d_k = D \ge 3$, then $k$ lies in Epoch~$D$ or later. Letting $k^*(D) \le k - 1$ be the index at which Epoch~$D - 1$ ended, we have $H_{k-1}(\varepsilon) \ge H_{k-1}^{\low} \ge H_{k^*(D)}^{\low} \ge T(D)$.
+\end{proof}
+
+\begin{example*}
+For $\tau_d = 4d^2$, logarithmic evaluation of~\eqref{eq:Cnd}, \eqref{eq:c1-arch}, \eqref{eq:arch-md}, \eqref{eq:arch-c2}, and~\eqref{eq:arch-T} gives $e_1 = 2$, $\log_2 H_1^{\low} \approx 238.0$, and $\log_2 T(3) \approx 2090.4$. By~\eqref{eq:arch-env-low}, $\log_2 H_2^{\low} \approx 7860.0$ (in particular, $> 7616 > \log_2 T(3)$), so Epoch~$2$ ends at $k = 2$, and each subsequent epoch $D = 3, 4, 5, 6$ terminates after a single cycle, yielding $(d_k)_{k=1}^{16} = (2, 2,\ 2, 3,\ 2, 3, 4,\ 2, 3, 4, 5,\ 2, 3, 4, 5, 6)$.
+\end{example*}
+
+\subsection{Effective Computability of the Real Construction}\label{sec:arch-comp}
+
+\begin{lemma}\label{lem:arch-comp}
+Let $(\tau_d)_{d \ge 2}$ be a computable nondecreasing sequence of integers with $\tau_d \ge 4d^2$.
+\begin{enumerate}[\rm (i)]
+\item The sequences $(m_d)_{d \ge 2}$, $(T(D))_{D \ge 3}$, $(d_k)_{k \ge 1}$, $(q_k^{\low})_{k \ge 1}$, $(q_k^{\high})_{k \ge 1}$, $(H_k^{\low})_{k \ge 1}$, $(H_k^{\high})_{k \ge 1}$, and $(K_0(n))_{n \ge 1}$ are effectively computable sequences of positive integers.
+\item Given oracle access to $\varepsilon \in \{0, 1\}^{\N}$, there is a finite algorithm that computes the triple $(q_k(\varepsilon), p_k(\varepsilon), H_k(\varepsilon))$ for every $k \ge 1$. In particular, for every integer $M \ge 1$, the stage-$(M+1)$ rational number $r_M(\varepsilon) := (p_{M+1}(\varepsilon) + 1)/q_{M+1}(\varepsilon) \in \Q$ satisfies $|\Phi(\varepsilon) - r_M(\varepsilon)| < 2^{-M}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), $m_d$ in~\eqref{eq:arch-md} is computed by finite integer arithmetic. Although $c_1(n, m_d)$ in~\eqref{eq:c1-arch} and $c_2(n, d)$ in~\eqref{eq:arch-c2} contain the square root $(2 n\, n!\, m_d)^{1/2}$, their inverse squares $c_1(n, m_d)^{-2} = 4(n!)^2 (2 n\, n!\, m_d)^{2n+1}$ and $c_2(n, d)^{-2} = c_1(n, m_d)^{-2} \cdot 4^{(n+1)(2n+1)}$ are computable positive integers. Thus $(m_2 q_1^2)^4 \ge 4 / c_2(1, 2)$ is equivalent to $(m_2 q_1^2)^8 \ge 16\, c_2(1, 2)^{-2}$, and for any integer $K \ge 0$, $K \ge (2 D^2 2^D / c_2(n, D))^{2(D+2)/\tau_2}$ is equivalent (raising both sides to the $\tau_2$-th power) to $K^{\tau_2} \ge (4 D^4 4^D c_2(n, D)^{-2})^{D+2}$.
+Both are finite integer comparisons, so $e_1$ and $T(D)$ are computable. By Lemma~\ref{lem:arch-epoch}, the recursions~\eqref{eq:arch-env-low}--\eqref{eq:arch-env-high} compute $(d_k)$, $(q_k^{\low})$, $(q_k^{\high})$, $(H_k^{\low})$, $(H_k^{\high})$, and $K_0(n)$ in finite time.
+
+For (ii), at $k = 1$, $(q_1, p_1, H_1)$ is computed by integer arithmetic using $H_1 = H\bigl(m_2(q_1 X - p_1)^2 - (m_2 + 1)\bigr)$ (Lemma~\ref{lem:arch-trans}(i)). Inductively, for $k \ge 2$, having computed $(q_{k-1}, p_{k-1}, H_{k-1})$, the exponent $e_k$ and $q_k = 2^{e_k}$ are determined by the integer inequality~\eqref{eq:arch-ek}. Performing $s_k = e_k + 2$ bisection steps for each of $\eta_{d_{k-1}}$ and $\eta_{d_k}$ yields the exact dyadic rationals $\widehat{\eta}_{d_{k-1}}(s_k)$ and $\widehat{\eta}_{d_k}(s_k)$ by finite integer power comparisons. Reading the bit $\varepsilon_k$, the argument of the floor function in~\eqref{eq:arch-pk} is therefore an explicitly computable rational number, so $p_k$ and $H_k = H\bigl(m_{d_k}(q_k X - p_k)^{d_k} - (m_{d_k} + 1)\bigr)$ are obtained directly in finite rational and integer arithmetic.
+
+Finally, given $M \ge 1$, set $r_M(\varepsilon) := (p_{M+1} + 1)/q_{M+1} \in \Q$. Since $M < 2^M$ and $\tau_{d_{M+1}} \ge 16 \ge 1$, inequalities~\eqref{eq:arch-hk} and~\eqref{eq:arch-hlow-growth} give $H_{M+1}^{\tau_{d_{M+1}}} \ge H_{M+1} \ge H_{M+1}^{\low} \ge 16^{2^M} \ge 2^M$, so Lemma~\ref{lem:arch-tree}(iii) yields $0 < \Phi(\varepsilon) - \alpha_{M+1} < \frac{1}{2} H_{M+1}^{-\tau_{d_{M+1}}} \le 2^{-(M+1)}$. Likewise, since $M \le 2^{M-1}$, \eqref{eq:arch-env-low}, \eqref{eq:arch-hk}, and~\eqref{eq:arch-hlow-growth} give $q_{M+1} \ge q_{M+1}^{\low} = 32 (H_M^{\low})^{\tau_{d_M}} \ge H_M^{\low} \ge 16^{2^{M-1}} \ge 2^M$. For every $d \ge 2$, $m_d \ge 2$ implies $1 < 1 + 1/m_d \le \frac{3}{2} < (\frac{3}{2})^2 \le (\frac{3}{2})^d$, so $1 < \eta_{d_{M+1}} < \frac{3}{2}$ and hence
+\[
+  0 < \alpha_{M+1} - r_M(\varepsilon) = \frac{\eta_{d_{M+1}} - 1}{q_{M+1}} < \frac{1/2}{2^M} = 2^{-(M+1)}.
+\]
+Adding the two inequalities gives $0 < \Phi(\varepsilon) - r_M(\varepsilon) < 2^{-M}$.
+\end{proof}
+
+\section{Real and Complex Non-Real \texorpdfstring{$T$}{T}-Numbers}\label{sec:real-complex}
+
+We now assemble the archimedean Pad\'e measure of Theorem~\ref{thm:hp}(i) and the epoch-gated dyadic tree of Section~\ref{sec:arch-constr} to establish uniform transcendence measures on $\Phi(\{0, 1\}^{\N})$ and prove Theorem~\ref{thm:arch} and Corollary~\ref{cor:explicit-complex}. For a fixed degree $n \ge 1$, we introduce an increasing sequence of height cutoffs $B_k(n)$ indexed over stages $k \ge 1$ with $d_k > n$ (Subsection~\ref{sec:arch-transfer}), bound the denominator growth across the at most $n - 1$ intermediate low-degree stages (Subsection~\ref{sec:arch-gap-bound}), combine these with the epoch-gating threshold to obtain $|P(\Phi(\varepsilon))| \ge c_n H(P)^{-C_n}$ (Subsection~\ref{sec:arch-measure}), and deduce both Theorem~\ref{thm:arch} (including uniform finite-prefix computability) and the complex non-real extension Corollary~\ref{cor:explicit-complex} (Subsection~\ref{sec:proof-thm1-cor2}).
+
+\subsection{Height Cutoffs and Polynomial Transfer}\label{sec:arch-transfer}
+
+Fix an integer $n \ge 1$ and $\varepsilon \in \{0, 1\}^{\N}$, and write $\xi := \Phi(\varepsilon)$, $\alpha_k := \alpha_k(\varepsilon)$, $q_k := q_k(\varepsilon)$, $p_k := p_k(\varepsilon)$, and $H_k := H_k(\varepsilon)$. For every $k \ge 1$ with $d_k > n$, define
+\begin{equation}\label{eq:arch-Bk}
+  B_k(n) := \left(\frac{c_2(n, d_k)}{2 n^2 2^n}\, q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}}\right)^{\frac{1}{n + 3/2}}.
+\end{equation}
+
+\begin{lemma}\label{lem:arch-transfer}
+Let $n \ge 1$, let $P \in \Z[X]$ be a nonzero polynomial of degree at most~$n$ and height $H = H(P) \ge 1$, and let $k \ge 1$ satisfy $d_k > n$.
+\begin{enumerate}[\rm (i)]
+\item We have
+\begin{equation}\label{eq:arch-Palpha}
+  |P(\alpha_k)| \ge c_2(n, d_k)\, q_k^{-n(n + 3/2)} H^{-(n + 1/2)}.
+\end{equation}
+\item If $H \le B_k(n)$, then $|P(\xi)| \ge \frac{1}{2} |P(\alpha_k)|$.
+\item We have
+\begin{equation}\label{eq:arch-Bk-bounds}
+  H_k^{\frac{\tau_{d_k}}{2(n + 3/2)}} \le B_k(n) \le H_k^{\frac{\tau_{d_k}}{n + 3/2}}.
+\end{equation}
+In particular, if $1 \le k_1 < k_2$ satisfy $d_{k_1}, d_{k_2} > n$, then $B_{k_2}(n) > B_{k_1}(n)$, and $B_k(n) \to \infty$ as $k \to \infty$ with $d_k > n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Write $P(X) = \sum_{j=0}^{n} a_j X^j$ and set $Q(Y) := q_k^n P\bigl((p_k + Y)/q_k\bigr) \in \Z[Y]$, which is nonzero of degree at most $n < d_k$. Expanding $Q(Y) = \sum_{m=0}^{n} \bigl(\sum_{j=m}^{n} a_j \binom{j}{m} q_k^{n-j} p_k^{j-m}\bigr) Y^m$ and using $0 < p_k < 2 q_k$ (Lemma~\ref{lem:arch-tree}(i)), each coefficient of~$Q$ has absolute value at most $\sum_{j=0}^{n} H \cdot 2^j q_k^{n-j} (2 q_k)^j = H q_k^n \sum_{j=0}^{n} 4^j \le 4^{n+1} H q_k^n$. Applying~\eqref{eq:arch-meas} to $Q(\eta_{d_k}) = q_k^n P(\alpha_k)$ gives
+\[
+  |P(\alpha_k)| = q_k^{-n} |Q(\eta_{d_k})|
+  \ge q_k^{-n} c_1(n, m_{d_k}) \bigl(4^{n+1} H q_k^n\bigr)^{-(n + 1/2)}
+  = c_2(n, d_k)\, q_k^{-n(n + 3/2)} H^{-(n + 1/2)},
+\]
+proving (i).
+
+For (ii), for any $x, y \in [0, 2]$ and $j \ge 1$, the algebraic telescoping identity $x^j - y^j = (x - y) \sum_{i=0}^{j-1} x^i y^{j-1-i}$ gives $|x^j - y^j| \le j 2^{j-1} |x - y|$, whence $|P(x) - P(y)| \le H \sum_{j=1}^{n} j 2^{j-1} |x - y| \le n^2 2^n H |x - y|$.
+Applying this to $\alpha_k, \xi \in (\tfrac{5}{4}, \tfrac{7}{4}) \subset [0, 2]$ and using~\eqref{eq:arch-limit} yields $|P(\xi) - P(\alpha_k)| < n^2 2^n H H_k^{-\tau_{d_k}}$. When $H \le B_k(n)$, \eqref{eq:arch-Bk} gives $n^2 2^n H H_k^{-\tau_{d_k}} \le \frac{1}{2} c_2(n, d_k) q_k^{-n(n + 3/2)} H^{-(n + 1/2)} \le \frac{1}{2} |P(\alpha_k)|$, so $|P(\xi)| \ge \frac{1}{2} |P(\alpha_k)|$.
+
+For (iii), the upper bound in~\eqref{eq:arch-Bk-bounds} is immediate from $c_2(n, d_k) < 1$, $2 n^2 2^n \ge 4$, and $q_k \ge 1$. For the lower bound, Lemma~\ref{lem:arch-tree}(i) gives $q_k \le H_k^{1/d_k}$. Because $1 \le n < d_k$ and $\tau_{d_k} \ge 4 d_k^2$, we have $\frac{n(n + 3/2)}{d_k} < n + \frac{3}{2} \le d_k + \frac{1}{2} \le \frac{1}{4} \tau_{d_k}$, so $q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}} \ge H_k^{\frac{3}{4} \tau_{d_k}}$. If $d_k = 2$ (so $n = 1$), then $H_k^{\frac{1}{4} \tau_2} \ge (H_1^{\low})^4 \ge 4 / c_2(1, 2) = 2 \cdot 1^2 \cdot 2^1 / c_2(1, 2)$. If $d_k \ge 3$, then $k \ge 2$ and $H_k \ge q_k^{d_k} > H_{k-1}^{d_k \tau_{d_{k-1}}}$, whence by Lemma~\ref{lem:arch-epoch}(iii) and~\eqref{eq:arch-T-ineq},
+\[
+  H_k^{\frac{1}{4} \tau_{d_k}}
+  > H_{k-1}^{\frac{1}{4} d_k \tau_{d_k} \tau_{d_{k-1}}}
+  \ge H_{k-1}^{\tau_2}
+  > T(d_k)^{\frac{\tau_2}{2(d_k + 2)}}
+  \ge \frac{2 n^2 2^n}{c_2(n, d_k)}.
+\]
+In both cases, $\frac{c_2(n, d_k)}{2 n^2 2^n} q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}} \ge H_k^{\frac{1}{2} \tau_{d_k}}$, yielding the lower bound in~\eqref{eq:arch-Bk-bounds}.
+
+Finally, since $q_{j+1} \ge 32 H_j^{\tau_{d_j}} \ge 32 (m_{d_j} q_j^{d_j})^{\tau_{d_j}} > q_j$ for every $j \ge 1$, the sequence $(q_j)_{j \ge 1}$ is strictly increasing. Hence for $1 \le k_1 < k_2$ with $d_{k_1}, d_{k_2} > n$, we have $q_{k_2} \ge q_{k_1 + 1} \ge 32 H_{k_1}^{\tau_{d_{k_1}}}$, so $H_{k_2} \ge q_{k_2}^{d_{k_2}} > \bigl(H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{d_{k_2}}$. By~\eqref{eq:arch-Bk-bounds},
+\[
+  B_{k_2}(n) \ge H_{k_2}^{\frac{\tau_{d_{k_2}}}{2(n + 3/2)}}
+  > \bigl(H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{\frac{d_{k_2} \tau_{d_{k_2}}}{2(n + 3/2)}}
+  > H_{k_1}^{\frac{\tau_{d_{k_1}}}{n + 3/2}}
+  \ge B_{k_1}(n),
+\]
+since $d_{k_2} \tau_{d_{k_2}} \ge 32 > 2$. As $H_k \to \infty$, we also have $B_k(n) \to \infty$ as $k \to \infty$ with $d_k > n$.
+\end{proof}
+
+\subsection{Bounded-Gap Denominator Growth}\label{sec:arch-gap-bound}
+
+\begin{proposition}\label{prop:arch-gap}
+For each integer $n \ge 1$, define
+\begin{equation}\label{eq:arch-EM}
+  E(n) := \prod_{d=2}^{n} (d \tau_d), \qquad
+  M_*(n) := \max_{2 \le d \le n} \bigl(64 \cdot (2 m_d 4^d)^{\tau_d}\bigr)
+\end{equation}
+(with $E(1) := 1$ and $M_*(1) := 64$), and set $K_1(n) := 64^{E(n)} M_*(n)^{n E(n)}$. Then for any two consecutive indices $k_1 < k_2$ with $k_1 \ge K_0(n)$ and $d_{k_1} > n$, $d_{k_2} > n$, and any $\varepsilon \in \{0, 1\}^{\N}$,
+\[
+  q_{k_2}(\varepsilon) \le K_1(n) \bigl(H_{k_1}(\varepsilon)^{\tau_{d_{k_1}}}\bigr)^{E(n)}.
+\]
+\end{proposition}
+
+\begin{proof}
+By~\eqref{eq:arch-qk}, $q_{k_1 + 1} < 64 H_{k_1}^{\tau_{d_{k_1}}}$, which yields the bound immediately if $k_2 = k_1 + 1$. Otherwise, Lemma~\ref{lem:arch-epoch}(ii) gives $k_2 = k_1 + n$ with $d_{k_1 + 1} = 2, \dots, d_{k_2 - 1} = n$. For each $j \in \{k_1 + 1, \dots, k_2 - 1\}$, we have $d_j \le n$, so~\eqref{eq:arch-qk} and~\eqref{eq:arch-hk} give
+\[
+  q_{j+1} < 64 H_j^{\tau_{d_j}}
+  \le 64 \bigl(2 m_{d_j} 4^{d_j} q_j^{d_j}\bigr)^{\tau_{d_j}}
+  \le M_*(n)\, q_j^{d_j \tau_{d_j}}.
+\]
+Iterating by induction from $q_{k_1 + 1} < 64 H_{k_1}^{\tau_{d_{k_1}}}$ across $j = k_1 + 1, \dots, k_2 - 1$ yields
+\begin{align*}
+  q_{k_2}
+  &\le M_*(n)^{\sum_{r=1}^{n-1} \prod_{s=r+1}^{n-1} (s+1)\tau_{s+1}}
+      \cdot \bigl(64 H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{\prod_{d=2}^{n} (d \tau_d)} \\
+  &\le 64^{E(n)} M_*(n)^{(n-1) E(n)} \bigl(H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{E(n)}
+   \le K_1(n) \bigl(H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{E(n)},
+\end{align*}
+since each of the $n - 1$ products in the exponent of $M_*(n)$ is at most $E(n)$ and $(n - 1) E(n) \le n E(n)$ with $M_*(n) \ge 64 > 1$.
+\end{proof}
+
+\subsection{Uniform Transcendence Measures}\label{sec:arch-measure}
+
+\begin{proposition}\label{prop:arch-measure}
+For each integer $n \ge 1$, define
+\begin{equation}\label{eq:arch-Cn}
+  C_n := 2 n \left(n + \frac{3}{2}\right)^{2} E(n) + n + \frac{3}{2}
+\end{equation}
+and
+\begin{equation}\label{eq:arch-cn}
+  c_n := \frac{1}{2}\, c_2(n, n + 1) \cdot
+  \min\!\left(\bigl(q_{K_0(n)}^{\high}\bigr)^{-n(n + 3/2)},\, K_1(n)^{-n(n + 3/2)}\right).
+\end{equation}
+Then for every $\varepsilon \in \{0, 1\}^{\N}$ and every nonzero polynomial $P \in \Z[X]$ of degree at most~$n$,
+\[
+  |P(\Phi(\varepsilon))| \ge c_n H(P)^{-C_n}.
+\]
+\end{proposition}
+
+\begin{proof}
+Fix $\varepsilon \in \{0, 1\}^{\N}$ and write $\xi := \Phi(\varepsilon)$ and $H := H(P) \ge 1$. If $1 \le H \le B_{K_0(n)}(n)$, applying Lemma~\ref{lem:arch-transfer}(i)--(ii) at $k = K_0(n)$ (where $d_{K_0(n)} = n + 1$) and using $q_{K_0(n)} \le q_{K_0(n)}^{\high}$ from Lemma~\ref{lem:arch-tree}(i) gives
+\[
+  |P(\xi)| \ge \frac{1}{2}\, c_2(n, n + 1) \bigl(q_{K_0(n)}^{\high}\bigr)^{-n(n + 3/2)} H^{-(n + 1/2)}
+  \ge c_n H^{-C_n}.
+\]
+
+Suppose now that $H > B_{K_0(n)}(n)$. Since $B_k(n) \to \infty$ as $k \to \infty$ with $d_k > n$ (Lemma~\ref{lem:arch-transfer}(iii)) and Lemma~\ref{lem:arch-epoch}(i) gives infinitely many indices~$k$ with $d_k > n$, we may let $k_2$ be the least index strictly greater than $K_0(n)$ such that $d_{k_2} > n$ and $H \le B_{k_2}(n)$, and let $k_1$ be the largest index in $[K_0(n), k_2)$ with $d_{k_1} > n$ (which exists since $d_{K_0(n)} = n + 1 > n$). Then $k_1 < k_2$ are consecutive indices with $k_1 \ge K_0(n)$ and $d_{k_1}, d_{k_2} > n$, and $B_{k_1}(n) < H \le B_{k_2}(n)$ by the assumption on~$H$ and the minimality of~$k_2$. Lemma~\ref{lem:arch-transfer}(i)--(ii) at $k = k_2$ gives
+\begin{equation}\label{eq:arch-Pxi-k2}
+  |P(\xi)| \ge \frac{1}{2}\, c_2(n, d_{k_2})\, q_{k_2}^{-n(n + 3/2)} H^{-(n + 1/2)}.
+\end{equation}
+From $H > B_{k_1}(n)$ and~\eqref{eq:arch-Bk-bounds}, we have $H_{k_1}^{\tau_{d_{k_1}}} \le B_{k_1}(n)^{2(n + 3/2)} < H^{2(n + 3/2)}$, and substituting this into Proposition~\ref{prop:arch-gap} gives
+\begin{equation}\label{eq:arch-qk2-H}
+  q_{k_2} < K_1(n)\, H^{2(n + 3/2) E(n)}.
+\end{equation}
+By Lemma~\ref{lem:arch-epoch}(ii), either $d_{k_2} = n + 1$ (so $c_2(n, d_{k_2}) = c_2(n, n + 1) \ge c_2(n, n + 1) H^{-1}$), or else $k_2 = k_1 + 1$ and $d_{k_2} \ge n + 2 \ge 3$ (valid also for $n = 1$). In the latter case, \eqref{eq:arch-T-ineq}, Lemma~\ref{lem:arch-epoch}(iii), the monotonicity of $(\tau_d)$, and~\eqref{eq:arch-Bk-bounds} yield
+\[
+  c_2(n, d_{k_2})^{-1}
+  < T(d_{k_2})^{\frac{\tau_2}{2(n + 3/2)}}
+  \le H_{k_1}^{\frac{\tau_{d_{k_1}}}{2(n + 3/2)}}
+  \le B_{k_1}(n) < H,
+\]
+so $c_2(n, d_{k_2}) > H^{-1} > c_2(n, n + 1) H^{-1}$. Thus $c_2(n, d_{k_2}) \ge c_2(n, n + 1) H^{-1}$ in all cases. Inserting this and~\eqref{eq:arch-qk2-H} into~\eqref{eq:arch-Pxi-k2} yields $|P(\xi)| \ge c_n H^{-C_n}$.
+\end{proof}
+
+\subsection{Proofs of Theorem~\ref{thm:arch} and Corollary~\ref{cor:explicit-complex}}\label{sec:proof-thm1-cor2}
+
+\begin{proof}[Proof of Theorem~\ref{thm:arch}]
+Given any sequence of integers $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4d^2$, set $\tilde{\tau}_d := \max_{2 \le j \le d} \tau_j$ for each $d \ge 2$; then $(\tilde{\tau}_d)_{d \ge 2}$ is nondecreasing and satisfies $\tilde{\tau}_d \ge \tau_d \ge 4d^2$. Performing the construction of Section~\ref{sec:arch-constr} with $(\tilde{\tau}_d)_{d \ge 2}$ produces $\Phi \colon \{0, 1\}^{\N} \to (\tfrac{5}{4}, \tfrac{7}{4})$ together with the positive constants $(C_n)_{n \ge 1}$ and $(c_n)_{n \ge 1}$ in~\eqref{eq:arch-Cn} and~\eqref{eq:arch-cn}. By Lemma~\ref{lem:arch-tree}(iv), $\Phi$ is a continuous injection, hence a homeomorphism onto its compact image, which is a Cantor set of cardinality $2^{\aleph_0}$.
+
+To construct the uniform finite-prefix computable functionals of parts~(a) and~(b), write $\tau_{\le m} := (\tau_2, \dots, \tau_m)$ for $m \ge 1$ (the empty tuple when $m = 1$) and $\varepsilon|_M := (\varepsilon_2, \dots, \varepsilon_{M+1})$ for $M \ge 1$. For any finite tuple $L = (\ell_2, \dots, \ell_r) \in \N_0^*$ (with $r := |L| + 1$, so $r = 1$ if $L$ is empty), define a total nondecreasing integer sequence $\sigma_L = (\sigma_L(d))_{d \ge 2}$ by clamping $s_L(d) := \max(4d^2, \ell_d)$ for $2 \le d \le r$ and $s_L(d) := 4d^2$ for $d > r$, and setting $\sigma_L(d) := \max_{2 \le j \le d} s_L(j)$. Then $\sigma_L$ is computable from~$L$ and satisfies $\sigma_L(d) \ge 4d^2$ for every $d \ge 2$, while $\sigma_{\tau_{\le m}}(d) = \tilde{\tau}_d$ for all $2 \le d \le m$ (vacuously for $m = 1$, and because $\tau_j \ge 4j^2$ for $2 \le j \le m$). Writing $C_n(\sigma)$, $c_n(\sigma)$, $K_0(n; \sigma)$, $q_k^{\high}(\sigma)$, and $K_1(n; \sigma)$ for the quantities of Section~\ref{sec:arch-constr} and Subsections~\ref{sec:arch-gap-bound}--\ref{sec:arch-measure} formed with a nondecreasing sequence $\sigma \ge (4d^2)$, we check their finite-prefix dependence: at $n = 1$, we have $E(1) = 1$, $M_*(1) = 64$, $K_1(1; \sigma) = 64^2$, and $K_0(1; \sigma) = 1$ with $q_1^{\high}(\sigma) = 2^{e_1}$, so $C_1(\sigma)$ and $c_1(\sigma)$ read no values of $\sigma(d)$ with $d \ge 2$; for $n \ge 2$, the quantities $E(n)$, $M_*(n)$, and $K_1(n; \sigma)$ read only $\sigma(2), \dots, \sigma(n)$, and in every envelope transition $k - 1 \to k$ with $2 \le k \le K_0(n; \sigma)$ we have $d_{k-1} \le n$ while any cycle-end gating comparison against $T(D + 1)$ in~\eqref{eq:arch-T} reads only $\sigma(2)$. Thus $C_n(\sigma)$ and $c_n(\sigma)$ depend only on $(\sigma(2), \dots, \sigma(n))$ for all $n \ge 1$. Moreover, since Epoch~$2$ starts at $k = 1$ and the epoch number rises by at most~$1$ per step, we have $2 \le d_k \le k + 1$ for every $k \ge 1$. Consequently, for every $M \ge 1$, the first $M$ transitions ($k = 2, \dots, M + 1$) of~\eqref{eq:arch-env-low}--\eqref{eq:arch-env-high} and~\eqref{eq:arch-ek}--\eqref{eq:arch-pk} read only $\sigma(2), \dots, \sigma(M + 1)$ and the bit prefix $\varepsilon|_M$.
+
+For any $n \in \N$ and any nondecreasing $\sigma \ge (4d^2)$, put
+\[
+  D_n(\sigma) := 4\, c_2(n, n + 1)^{-2} \max\bigl(q_{K_0(n; \sigma)}^{\high}(\sigma),\, K_1(n; \sigma)\bigr)^{n(2n + 3)} \in \N.
+\]
+By Lemma~\ref{lem:arch-comp}(i) and~\eqref{eq:arch-cn} (since $2n(n + \frac{3}{2}) = n(2n + 3)$ and $x \mapsto x^{-n(n + 3/2)}$ is decreasing on $(0, \infty)$), $D_n(\sigma)$ is a computable positive integer satisfying $c_n(\sigma) = D_n(\sigma)^{-1/2}$. Next, define the integer-arithmetic lower approximator $\psi \colon \N \times \N_0 \to \Q$ by setting $k := \lfloor \sqrt{\lfloor 4^M / D \rfloor} \rfloor$ and
+\[
+  \psi(D, M) :=
+  \begin{cases}
+    \dfrac{1}{\lfloor \sqrt{D} \rfloor + 1}, & \text{if } k = 0, \\[11pt]
+    \dfrac{k}{2^M}, & \text{if } k \ge 1.
+  \end{cases}
+\]
+For every $D \in \N$ and $M \in \N_0$, clearly $\psi(D, M) > 0$. If $k = 0$, then $D < (\lfloor \sqrt{D} \rfloor + 1)^2$ gives $\psi(D, M) < D^{-1/2}$, while $\lfloor 4^M / D \rfloor = 0$ implies $4^M < D$, hence $D^{-1/2} < 2^{-M}$ and $0 < D^{-1/2} - \psi(D, M) < 2^{-M}$. If $k \ge 1$, then $k^2 \le \lfloor 4^M / D \rfloor \le 4^M / D < (k + 1)^2$ (as $(k + 1)^2$ is an integer exceeding $\lfloor 4^M / D \rfloor$), so $k \le 2^M D^{-1/2} < k + 1$, giving $0 \le D^{-1/2} - \psi(D, M) < 2^{-M}$. Thus $0 < \psi(D, M) \le D^{-1/2}$ and $D^{-1/2} - \psi(D, M) < 2^{-M}$ in both cases. Now set $C_F(L, n) := C_n(\sigma_L) \in \Q$, $c_F(L, n, M) := \psi(D_n(\sigma_L), M) \in \Q$, and $r_F(L, \mathbf{b}, M) := (p_{M+1} + 1)/q_{M+1} \in \Q$, computed via Lemma~\ref{lem:arch-comp}(ii) from $\sigma_L$ and $\mathbf{b} \in \{0, 1\}^*$ padded with zeros beyond its length. Because $\sigma_L(d) \ge 4d^2$ holds unconditionally for every $L \in \N_0^*$, every search terminates; reducing outputs to lowest terms yields total Turing-computable functionals $C_F \colon \N_0^* \times \N \to \Q$, $c_F \colon \N_0^* \times \N \times \N \to \Q$, and $r_F \colon \N_0^* \times \{0, 1\}^* \times \N \to \Q$. Evaluating at $L = \tau_{\le n}$ and $(L, \mathbf{b}) = (\tau_{\le M+1}, \varepsilon|_M)$, the finite-prefix agreement established above, the bounds on~$\psi$, and Lemma~\ref{lem:arch-comp}(ii) give $C_F(\tau_{\le n}, n) = C_n$, $0 < c_F(\tau_{\le n}, n, M) \le c_n$ with $|c_n - c_F(\tau_{\le n}, n, M)| < 2^{-M}$, and $|\Phi(\varepsilon) - r_F(\tau_{\le M+1}, \varepsilon|_M, M)| < 2^{-M}$ for all $n, M \ge 1$ and $\varepsilon \in \{0, 1\}^{\N}$. This proves parts~(a) and~(b).
+
+For part~(c), fix $\varepsilon \in \{0, 1\}^{\N}$ and set $\xi := \Phi(\varepsilon) \in (\tfrac{5}{4}, \tfrac{7}{4})$. Proposition~\ref{prop:arch-measure} yields $|P(\xi)| \ge c_n H(P)^{-C_n} > 0$ for every integer $n \ge 1$ and every nonzero $P \in \Z[X]$ of degree at most~$n$. This proves part~(c)(ii), implies $w_n(\xi) \le C_n < \infty$ for every $n \ge 1$, and shows in particular that $\xi$ is transcendental. Next, fix an integer $d \ge 2$. By Lemma~\ref{lem:arch-epoch}(i), $d_k = d$ for infinitely many indices~$k$. By Lemma~\ref{lem:arch-tree}(ii), the sequence $\alpha_1(\varepsilon) < \alpha_2(\varepsilon) < \cdots$ is strictly increasing, so these $\alpha_k(\varepsilon)$ are pairwise distinct real algebraic numbers of degree~$d$ with $H_k(\varepsilon) \to \infty$ (by~\eqref{eq:arch-hk} and~\eqref{eq:arch-hlow-growth}). For each such~$k$, Lemma~\ref{lem:arch-tree}(iii) gives
+\[
+  0 < |\xi - \alpha_k(\varepsilon)| < \frac{1}{2}\, H_k(\varepsilon)^{-\tilde{\tau}_d} < H_k(\varepsilon)^{-(\tau_d - 1) - 1},
+\]
+whence $w_d^{*,\R}(\xi) \ge \tau_d - 1$. Clearly $w_d^{*,\R}(\xi) \le w_d^*(\xi)$ (as every real algebraic number is complex). Furthermore, $w_d^*(\xi) \le w_d(\xi)$ (see~\cite[Proposition~3.2]{Bugeaud2004}; directly, if $\alpha \in \C$ is algebraic of degree at most~$d$ with $|\xi - \alpha| \le 1$, then $|\xi| < 2$ and $|\alpha| < 3$, so for its primitive minimal polynomial $F_{\alpha} \in \Z[X]$ transcendence of~$\xi$ and the algebraic telescoping identity $\xi^j - \alpha^j = (\xi - \alpha)\sum_{i=0}^{j-1} \xi^i \alpha^{j-1-i}$ yield $0 < |F_{\alpha}(\xi)| = |F_{\alpha}(\xi) - F_{\alpha}(\alpha)| \le d^2 3^d H(\alpha) |\xi - \alpha|$, and each polynomial has at most~$d$ roots). Thus $\tau_d - 1 \le w_d^{*,\R}(\xi) \le w_d^*(\xi) \le w_d(\xi)$, proving part~(c)(i). Finally, $\tau_d \ge 4d^2$ gives $w(\xi) = \limsup_{d \to \infty} w_d(\xi)/d = \infty$, while $w_n(\xi) \le C_n < \infty$ for every $n \ge 1$. Thus every $\xi \in \Phi(\{0, 1\}^{\N})$ is a real $T$-number.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:explicit-complex}]
+Part~(i) follows immediately from Theorem~\ref{thm:arch}(a)--(c) upon taking $\tau_d = 4d^2$ and $\varepsilon = (0, 0, \dots)$, using the rational approximants $r_M := r_F(\tau_{\le M+1}, 0^M, M) \in \Q$.
+
+For (ii), since $\Phi$ is a continuous injection into $(\tfrac{5}{4}, \tfrac{7}{4})$, its translate $\Phi_{\C}(\varepsilon) = \Phi(\varepsilon) + i$ is a continuous injection into $\C \setminus \R$ whose image is a Cantor set, and for every $\varepsilon \in \{0, 1\}^{\N}$ and $M \ge 1$, Theorem~\ref{thm:arch}(b) gives
+\[
+  \bigl|\Phi_{\C}(\varepsilon) - \bigl(r_F(\tau_{\le M+1}, \varepsilon|_M, M) + i\bigr)\bigr|
+  = \bigl|\Phi(\varepsilon) - r_F(\tau_{\le M+1}, \varepsilon|_M, M)\bigr| < 2^{-M}.
+\]
+Fix $\varepsilon \in \{0, 1\}^{\N}$ and write $\xi := \Phi(\varepsilon)$ and $\zeta := \xi + i$.
+
+Let $P(X) = \sum_{j=0}^{n} a_j X^j \in \Z[X]$ be nonzero of degree at most~$n$ and height $H = H(P) \ge 1$, and consider the norm polynomial $N(X) := P(X + i) P(X - i)$.
+Writing $P(X + i) = A(X) + i B(X)$ with $A, B \in \Z[X]$ of degree at most~$n$, we have $P(X - i) = A(X) - i B(X)$, so $N(X) = A(X)^2 + B(X)^2 \in \Z[X]$ is nonzero of degree at most~$2n$. Expanding $P(X + i) = \sum_{m=0}^{n} \bigl(\sum_{j=m}^{n} a_j \binom{j}{m} i^{j-m}\bigr) X^m$, each coefficient of $A$ and $B$ has absolute value at most $H \sum_{j=0}^{n} 2^j \le 2^{n+1} H$. Each coefficient of $N(X) = A(X)^2 + B(X)^2$ is a sum of at most $2(n + 1)$ products of coefficients of $A$ or~$B$, so
+\[
+  H(N) \le 2(n + 1) \bigl(2^{n+1} H\bigr)^2 = 8(n + 1) 4^n H^2 \le 4^{2n + 2} H^2.
+\]
+Moreover, since $\xi \in (\tfrac{5}{4}, \tfrac{7}{4})$, we have $|\xi - i| = \sqrt{\xi^2 + 1} < \sqrt{65/16} < 3$, so $|P(\xi - i)| \le H \sum_{j=0}^{n} 3^j \le 3^{n+1} H$. By Theorem~\ref{thm:arch}(c)(ii), $|N(\xi)| = |P(\zeta)| |P(\xi - i)| \ge c_{2n} H(N)^{-C_{2n}} > 0$, so in particular $P(\xi - i) \ne 0$, and dividing by $|P(\xi - i)|$ gives
+\[
+  |P(\zeta)| = \frac{|N(\xi)|}{|P(\xi - i)|}
+  \ge \frac{c_{2n} H(N)^{-C_{2n}}}{3^{n+1} H}
+  \ge \frac{c_{2n}}{3^{n+1} 4^{(2n + 2) C_{2n}}}\, H^{-(2 C_{2n} + 1)}
+  = c_n^{\C} H^{-(2 C_{2n} + 1)},
+\]
+which implies in particular that $w_n(\zeta) \le 2 C_{2n} + 1 < \infty$ for every $n \ge 1$ (and that $\zeta$ is transcendental).
+
+To bound $w_{2d}(\zeta)$ from below, fix $d \ge 2$. For each of the infinitely many indices~$k$ with $d_k = d$, let $F_k \in \Z[X]$ be the primitive minimal polynomial of $\alpha_k(\varepsilon)$ (degree~$d$, height~$H_k$), and set $G_k(X) := F_k(X - i) F_k(X + i) \in \Z[X]$. By the same coefficient estimate as above, $G_k$ has degree~$2d$ and height $H(G_k) \le 4^{2d + 2} H_k^2$. Since $\zeta$ is transcendental, $G_k(\zeta) = F_k(\xi) F_k(\xi + 2i) \ne 0$. By the algebraic telescoping identity on $[0, 2]$ (as in the proof of Lemma~\ref{lem:arch-transfer}(ii)) and~\eqref{eq:arch-limit}, we have $|F_k(\xi)| = |F_k(\xi) - F_k(\alpha_k(\varepsilon))| \le d^2 2^d H_k |\xi - \alpha_k(\varepsilon)| < d^2 2^d H_k^{1 - \tilde{\tau}_d}$, while $|\xi + 2i| < \sqrt{(7/4)^2 + 4} < 3$ gives $|F_k(\xi + 2i)| \le 3^{d+1} H_k$. Hence
+\[
+  0 < |G_k(\zeta)| < d^2 2^d 3^{d+1} H_k^{2 - \tilde{\tau}_d}
+  \le d^2 2^d 3^{d+1} 4^{(d + 1)(\tilde{\tau}_d - 2)} H(G_k)^{-\frac{\tilde{\tau}_d - 2}{2}}.
+\]
+Because $H_k \to \infty$ (and $H(G_k) \to \infty$, since $G_k$ has leading coefficient $(m_d q_k^d)^2 \to \infty$), this holds for infinitely many polynomials $G_k \in \Z[X]$ of degree~$2d$, yielding $w_{2d}(\zeta) \ge \frac{1}{2}(\tilde{\tau}_d - 2) \ge \frac{1}{2}(\tau_d - 2)$. Consequently, $w(\zeta) \ge \limsup_{d \to \infty} (\tau_d - 2)/(4d) = \infty$, so $\zeta$ is a non-real complex $T$-number. Specializing to $\tau_d = 4d^2$ and $\varepsilon = (0, 0, \dots)$ shows that $\xi_0 + i$ is a Turing-computable non-real complex $T$-number.
+\end{proof}
+
+\section{The \texorpdfstring{$p$}{p}-Adic Epoch-Gated Construction and Proof of Theorem~\ref{thm:padic}}\label{sec:padic}
+
+We now carry out the parallel construction in~$\Zp$ for an arbitrary fixed prime~$p$, proving Theorem~\ref{thm:padic}. Thanks to the ultrametric inequality and the monic minimal polynomials of Lemma~\ref{lem:padic-trans}, several steps become more direct than their archimedean counterparts: no denominator clearing is needed when passing from $P(\alpha_k)$ to $Q(\eta_{d_k})$, the comparison $|P(\xi) - P(\alpha_k)|_p \le |\xi - \alpha_k|_p$ carries no height factor, and computing the integer digits $a_k$ requires only finite modular truncation of the $p$-adic binomial series rather than dyadic bisection.
+
+Subsection~\ref{sec:padic-gen} defines the $p$-adic generators, gating thresholds $T_p(D)$, and uniform height envelopes. Subsection~\ref{sec:padic-tree} constructs the $p$-adic Cantor tree $\Phi_p(\{0, 1\}^{\N}) \subset \Zp$ and proves its convergence, Cantor separation, epoch termination, and effective computability (Lemmas~\ref{lem:padic-tree} and~\ref{lem:padic-epoch}). Subsection~\ref{sec:padic-measure} establishes the $p$-adic height cutoffs and bounded-gap transfer (Lemma~\ref{lem:padic-transfer} and Proposition~\ref{prop:padic-gap}). Subsection~\ref{sec:proof-thm3} proves the uniform $p$-adic transcendence measure (Proposition~\ref{prop:padic-measure}) and completes the proof of Theorem~\ref{thm:padic}.
+
+\subsection{\texorpdfstring{$p$}{p}-Adic Generators, Gating Thresholds, and Envelopes}\label{sec:padic-gen}
+
+Fix a prime~$p$, let $\ell \in \{2, 3\}$ be the smallest prime distinct from~$p$, and fix a nondecreasing sequence of integers $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4d^2$ for all $d \ge 2$. For each integer $d \ge 2$, let $v_d$ be the least positive integer satisfying
+\begin{equation}\label{eq:padic-vd}
+  p^{v_d} \ge B_p(d - 1, d)^{2d^2},
+\end{equation}
+let $k_d \in \{1, \dots, \ell^2 - 1\}$ be the unique integer with $1 + k_d p^{v_d} \equiv \ell \pmod{\ell^2}$, and set
+\begin{equation}\label{eq:padic-ud}
+  u_d := 1 + k_d p^{v_d} \le 9 p^{v_d}, \qquad
+  \eta_d^{(p)} := (1 + k_d p^{v_d})^{1/d} \in 1 + p\Zp \subset \Zp^{\times}.
+\end{equation}
+Because $B_p(n, d)$ in~\eqref{eq:Bpnd} is strictly increasing in~$n$ for $1 \le n < d$ and $2(d - 1)^2 + 3(d - 1) < 2d^2$, we have $p^{v_d} \ge B_p(n, d)^{2n^2 + 3n}$ for every $1 \le n < d$. By Theorem~\ref{thm:hp}(ii), for every $d \ge 2$, every $1 \le n < d$, and every nonzero $Q \in \Z[Y]$ of degree at most~$n$,
+\begin{equation}\label{eq:padic-meas}
+  \bigl|Q(\eta_d^{(p)})\bigr|_p \ge c_1^{(p)}(n, v_d)\, H(Q)^{-(n + 3/2)}.
+\end{equation}
+For $1 \le n < d$, define
+\begin{equation}\label{eq:padic-c2}
+  c_2^{(p)}(n, d) := c_1^{(p)}(n, v_d)\, 2^{-(n + 1)(n + 3/2)} \in (0, 1),
+\end{equation}
+and for each integer $D \ge 3$, define the $p$-adic epoch gating threshold
+\begin{equation}\label{eq:padic-T}
+  T_p(D) := \max_{1 \le n < D}
+  \left\lceil
+    \left(\frac{2}{c_2^{(p)}(n, D)}\right)^{2(D + 2)/\tau_2}
+  \right\rceil.
+\end{equation}
+Each $T_p(D)$ is an effectively computable integer at least~$2$ (by raising the defining inequality to the $\tau_2$-th power, as in Lemma~\ref{lem:arch-comp}(i)), and for every $1 \le n < D$ we have
+\begin{equation}\label{eq:padic-T-ineq}
+  T_p(D)^{\frac{\tau_2}{2(n + 3/2)}}
+  \ge T_p(D)^{\frac{\tau_2}{2(D + 2)}}
+  \ge \frac{2}{c_2^{(p)}(n, D)}
+  > \frac{1}{c_2^{(p)}(n, D)}.
+\end{equation}
+
+Let $e_1^{(p)} \ge 1$ be the smallest integer such that $(p^{2 e_1^{(p)}})^4 \ge 2 / c_2^{(p)}(1, 2)$, set $q_1^{(p),\low} = q_1^{(p),\high} := p^{e_1^{(p)}}$, $d_1^{(p)} := 2$,
+\[
+  H_1^{(p),\low} := \bigl(q_1^{(p),\low}\bigr)^2, \qquad
+  H_1^{(p),\high} := 2 u_2 \bigl(2 q_1^{(p),\high}\bigr)^2.
+\]
+We build the degree sequence $(d_k^{(p)})_{k \ge 1}$ in successive epochs $D = 2, 3, 4, \dots$, maintaining at each step $k \ge 2$ the recursive envelopes
+\begin{align}
+  q_k^{(p),\low} &:= p^3 \bigl(H_{k-1}^{(p),\low}\bigr)^{\tau_{d_{k-1}^{(p)}}}, &
+  H_k^{(p),\low} &:= \bigl(q_k^{(p),\low}\bigr)^{d_k^{(p)}}, \label{eq:padic-env-low} \\
+  q_k^{(p),\high} &:= p^4 \bigl(H_{k-1}^{(p),\high}\bigr)^{\tau_{d_{k-1}^{(p)}}}, &
+  H_k^{(p),\high} &:= 2 u_{d_k^{(p)}} \bigl(2 q_k^{(p),\high}\bigr)^{d_k^{(p)}}. \label{eq:padic-env-high}
+\end{align}
+Epoch~$2$ starts at $k = 1$ with $d_1^{(p)} = 2$ and appends $d_k^{(p)} = 2$ repeatedly until $H_k^{(p),\low} \ge T_p(3)$; inductively, each Epoch~$D \ge 3$ appends one or more full cycles $(2, 3, \dots, D)$ until the index~$k$ at the end of a cycle satisfies $H_k^{(p),\low} \ge T_p(D + 1)$.
+
+\subsection{The \texorpdfstring{$p$}{p}-Adic Cantor Tree and Computability}\label{sec:padic-tree}
+
+Given $\varepsilon = (\varepsilon_2, \varepsilon_3, \dots) \in \{0, 1\}^{\N}$, we recursively define $\alpha_k^{(p)} = \alpha_k^{(p)}(\varepsilon) \in \Zp$ of degree $d_k^{(p)}$ and height $H_k^{(p)} = H_k^{(p)}(\varepsilon) := H(\alpha_k^{(p)}(\varepsilon))$ as follows. At $k = 1$, set $a_1 := 0$ and $\alpha_1^{(p)}(\varepsilon) := p^{e_1^{(p)}} \eta_2^{(p)} \in \Zp$. For $k \ge 2$, having defined $\alpha_{k-1}^{(p)} \in \Zp$ and $H_{k-1}^{(p)}$, let $e_k^{(p)} = e_k^{(p)}(\varepsilon)$ be the smallest positive integer such that
+\begin{equation}\label{eq:padic-ek}
+  q_k^{(p)} = q_k^{(p)}(\varepsilon) := p^{e_k^{(p)}} \ge p^3 \bigl(H_{k-1}^{(p)}\bigr)^{\tau_{d_{k-1}^{(p)}}},
+\end{equation}
+so that
+\begin{equation}\label{eq:padic-qk}
+  p^3 \bigl(H_{k-1}^{(p)}\bigr)^{\tau_{d_{k-1}^{(p)}}} \le q_k^{(p)} < p^4 \bigl(H_{k-1}^{(p)}\bigr)^{\tau_{d_{k-1}^{(p)}}}.
+\end{equation}
+Let $a_k = a_k(\varepsilon) \in \{0, 1, \dots, p^{e_k^{(p)}} - 1\}$ be the unique integer satisfying the $p$-adic congruence
+\begin{equation}\label{eq:padic-ak}
+  a_k \equiv \alpha_{k-1}^{(p)} + (1 + \varepsilon_k) p^{e_k^{(p)} - 2} \pmod{p^{e_k^{(p)}}},
+\end{equation}
+and set
+\begin{equation}\label{eq:padic-alphak}
+  \alpha_k^{(p)}(\varepsilon) := a_k(\varepsilon) + p^{e_k^{(p)}} \eta_{d_k^{(p)}}^{(p)} \in \Zp.
+\end{equation}
+
+\begin{lemma}\label{lem:padic-tree}
+For every $\varepsilon \in \{0, 1\}^{\N}$ and every $k \ge 1$:
+\begin{enumerate}[\rm (i)]
+\item $\alpha_k^{(p)}(\varepsilon) \in \Zp$, $\deg(\alpha_k^{(p)}(\varepsilon)) = d_k^{(p)}$, $q_k^{(p),\low} \le q_k^{(p)}(\varepsilon) \le q_k^{(p),\high}$, and
+\begin{equation}\label{eq:padic-hk}
+  H_k^{(p),\low} \le \bigl(q_k^{(p)}(\varepsilon)\bigr)^{d_k^{(p)}}
+  \le H_k^{(p)}(\varepsilon)
+  \le 2 u_{d_k^{(p)}} \bigl(2 q_k^{(p)}(\varepsilon)\bigr)^{d_k^{(p)}}
+  \le H_k^{(p),\high}.
+\end{equation}
+\item For every $k \ge 2$, $e_k^{(p)} \ge e_{k-1}^{(p)} + 3$ and
+\begin{equation}\label{eq:padic-step}
+  p^{-e_k^{(p)} + 1}
+  \le \bigl|\alpha_k^{(p)}(\varepsilon) - \alpha_{k-1}^{(p)}(\varepsilon)\bigr|_p
+  \le p^{-e_k^{(p)} + 2}
+  \le p^{-1} \bigl(H_{k-1}^{(p)}\bigr)^{-\tau_{d_{k-1}^{(p)}}}.
+\end{equation}
+\item The $p$-adic limit $\Phi_p(\varepsilon) := \lim_{k \to \infty} \alpha_k^{(p)}(\varepsilon)$ exists in~$\Zp$ and satisfies
+\begin{equation}\label{eq:padic-limit}
+  0 < \bigl|\Phi_p(\varepsilon) - \alpha_k^{(p)}(\varepsilon)\bigr|_p
+  = \bigl|\alpha_{k+1}^{(p)}(\varepsilon) - \alpha_k^{(p)}(\varepsilon)\bigr|_p
+  \le p^{-1} \bigl(H_k^{(p)}(\varepsilon)\bigr)^{-\tau_{d_k^{(p)}}}
+  \qquad (k \ge 1).
+\end{equation}
+\item If $\varepsilon, \varepsilon' \in \{0, 1\}^{\N}$ agree on indices $2, \dots, k - 1$ and satisfy $\varepsilon_k = 0$, $\varepsilon'_k = 1$ ($k \ge 2$), then
+\[
+  \bigl|\Phi_p(\varepsilon') - \Phi_p(\varepsilon)\bigr|_p = p^{-(e_k^{(p)}(\varepsilon) - 2)}.
+\]
+In particular, $\Phi_p \colon \{0, 1\}^{\N} \to \Zp$ is a continuous injection, and hence a homeomorphism onto its compact image.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) follows by induction on~$k$ directly from Lemma~\ref{lem:padic-trans}(ii), \eqref{eq:padic-env-low}--\eqref{eq:padic-env-high}, and~\eqref{eq:padic-qk}, since $0 \le a_k < p^{e_k^{(p)}}$.
+
+For (ii), by (i) and~\eqref{eq:padic-qk} we have $p^{e_k^{(p)}} \ge p^3 (H_{k-1}^{(p)})^{\tau_{d_{k-1}^{(p)}}} \ge p^3 (p^{e_{k-1}^{(p)}})^{2 \cdot 16} = p^{3 + 32 e_{k-1}^{(p)}}$, so $e_k^{(p)} \ge e_{k-1}^{(p)} + 3$. By~\eqref{eq:padic-ak} and~\eqref{eq:padic-alphak},
+\[
+  \alpha_k^{(p)} - \alpha_{k-1}^{(p)} \equiv (1 + \varepsilon_k) p^{e_k^{(p)} - 2} \pmod{p^{e_k^{(p)}}}.
+\]
+Because $1 + \varepsilon_k \in \{1, 2\}$, we have $v_p(1 + \varepsilon_k) \in \{0, 1\}$ (with $v_p(1 + \varepsilon_k) = 1$ occurring only when $p = 2$ and $\varepsilon_k = 1$). Hence $v_p(\alpha_k^{(p)} - \alpha_{k-1}^{(p)}) \in \{e_k^{(p)} - 2, e_k^{(p)} - 1\}$, which gives~\eqref{eq:padic-step} upon using $p^{-e_k^{(p)} + 2} \le p^{-1} (H_{k-1}^{(p)})^{-\tau_{d_{k-1}^{(p)}}}$ from~\eqref{eq:padic-qk}.
+
+For (iii), since $e_k^{(p)} \to \infty$, \eqref{eq:padic-step} shows that $(\alpha_k^{(p)})_{k \ge 1}$ is Cauchy in~$\Zp$, so the limit $\Phi_p(\varepsilon) \in \Zp$ exists. Moreover, for every $j \ge k + 1$, $e_{j+1}^{(p)} - 2 \ge e_j^{(p)} + 1 \ge e_{k+1}^{(p)} + 1 > e_{k+1}^{(p)} - 1$, so $|\alpha_{j+1}^{(p)} - \alpha_j^{(p)}|_p < |\alpha_{k+1}^{(p)} - \alpha_k^{(p)}|_p$. By the ultrametric triangle inequality, $|\Phi_p(\varepsilon) - \alpha_k^{(p)}|_p = |\alpha_{k+1}^{(p)} - \alpha_k^{(p)}|_p$, which proves~\eqref{eq:padic-limit}.
+
+For (iv), if $\varepsilon$ and $\varepsilon'$ agree on $2, \dots, k - 1$ with $\varepsilon_k = 0$ and $\varepsilon'_k = 1$, then $\alpha_{k-1}^{(p)}(\varepsilon) = \alpha_{k-1}^{(p)}(\varepsilon')$ and $e_k^{(p)}(\varepsilon) = e_k^{(p)}(\varepsilon') =: e_k$. By~\eqref{eq:padic-ak}--\eqref{eq:padic-alphak}, $\alpha_k^{(p)}(\varepsilon') - \alpha_k^{(p)}(\varepsilon) \equiv p^{e_k - 2} \pmod{p^{e_k}}$, so $|\alpha_k^{(p)}(\varepsilon') - \alpha_k^{(p)}(\varepsilon)|_p = p^{-(e_k - 2)}$. Meanwhile, \eqref{eq:padic-limit} and $e_{k+1}^{(p)} \ge e_k + 3$ give $|\Phi_p(\varepsilon) - \alpha_k^{(p)}(\varepsilon)|_p \le p^{-(e_k + 1)} < p^{-(e_k - 2)}$, and similarly for~$\varepsilon'$. By the ultrametric inequality, $|\Phi_p(\varepsilon') - \Phi_p(\varepsilon)|_p = p^{-(e_k - 2)} > 0$. Continuity of $\Phi_p$ follows from $|\Phi_p(\varepsilon) - \Phi_p(\varepsilon')|_p \le p^{-1} (H_{k-1}^{(p),\low})^{-16}$ whenever $\varepsilon, \varepsilon'$ agree up to $k - 1$.
+\end{proof}
+
+We now record the epoch-termination, bounded-gap, and effective computability properties of the $p$-adic construction.
+
+\begin{lemma}\label{lem:padic-epoch}
+Every $p$-adic epoch $D \ge 2$ terminates in finitely many effectively computable steps. Consequently:
+\begin{enumerate}[\rm (i)]
+\item Every integer $d \ge 2$ occurs infinitely often in $(d_k^{(p)})_{k \ge 1}$.
+\item Let $K_0^{(p)}(n)$ be the least index~$k$ with $d_k^{(p)} = n + 1$. If $k_1 < k_2$ are consecutive indices with $k_1 \ge K_0^{(p)}(n)$ and $d_{k_1}^{(p)}, d_{k_2}^{(p)} > n$, then either $k_2 = k_1 + 1$, or else $k_2 = k_1 + n$ with $(d_{k_1+1}^{(p)}, \dots, d_{k_2-1}^{(p)}) = (2, 3, \dots, n)$ and $d_{k_2}^{(p)} = n + 1$.
+\item For every $k \ge 2$ with $d_k^{(p)} \ge 3$, we have $H_{k-1}^{(p)}(\varepsilon) \ge H_{k-1}^{(p),\low} \ge T_p(d_k^{(p)})$ for all $\varepsilon \in \{0, 1\}^{\N}$.
+\item If $(\tau_d)_{d \ge 2}$ is computable, then the sequences $(v_d)$, $(k_d)$, $(T_p(D))$, $(d_k^{(p)})$, $(q_k^{(p),\low})$, $(q_k^{(p),\high})$, $(H_k^{(p),\low})$, $(H_k^{(p),\high})$, and $(K_0^{(p)}(n))$ are effectively computable. Moreover, given oracle access to $\varepsilon \in \{0, 1\}^{\N}$, there is a finite algorithm that computes $(e_k^{(p)}(\varepsilon), a_k(\varepsilon), H_k^{(p)}(\varepsilon))$ for every $k \ge 1$; in particular, for every $M \ge 1$, the stage-$(M+1)$ residue $b_M(\varepsilon) := a_{M+1}(\varepsilon) \in \{0, \dots, p^{e_{M+1}^{(p)}(\varepsilon)} - 1\}$ satisfies $|\Phi_p(\varepsilon) - b_M(\varepsilon)|_p = p^{-e_{M+1}^{(p)}(\varepsilon)} < p^{-M}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+At every step $k \ge 2$, \eqref{eq:padic-env-low} gives $H_k^{(p),\low} = \bigl(p^3 (H_{k-1}^{(p),\low})^{\tau_{d_{k-1}^{(p)}}}\bigr)^{d_k^{(p)}} > (H_{k-1}^{(p),\low})^2$. Since $H_1^{(p),\low} \ge p^2 \ge 4$, we have $H_k^{(p),\low} \ge 4^{2^{k-1}}$, so every epoch terminates in finitely many steps. Parts (i)--(iii) then follow identically to the proof of Lemma~\ref{lem:arch-epoch}.
+
+For (iv), $v_d$ in~\eqref{eq:padic-vd} and $k_d$ in~\eqref{eq:padic-ud} are computed by integer arithmetic. By~\eqref{eq:c1-padic} and~\eqref{eq:padic-c2}, the inverse square $c_2^{(p)}(n, d)^{-2} = ((n + 1)!)^2 (2(n + 1)!\, p^{v_d})^{2n + 1} \cdot 2^{(n + 1)(2n + 3)} \in \N$ is a computable positive integer. Thus $(p^{2 e_1^{(p)}})^4 \ge 2 / c_2^{(p)}(1, 2)$ is equivalent to $p^{16 e_1^{(p)}} \ge 4\, c_2^{(p)}(1, 2)^{-2}$, and for any integer $K \ge 0$, $K \ge \bigl(2 / c_2^{(p)}(n, D)\bigr)^{2(D + 2)/\tau_2}$ is equivalent, upon raising to the $\tau_2$-th power, to $K^{\tau_2} \ge \bigl(4\, c_2^{(p)}(n, D)^{-2}\bigr)^{D + 2}$. Hence $e_1^{(p)}$ and $T_p(D)$, and consequently the envelope sequences and $K_0^{(p)}(n)$, are computable in finite integer arithmetic. Given oracle access to~$\varepsilon$, at $k = 1$ we have $a_1 = 0$ and $H_1^{(p)} = H(X^2 - p^{2 e_1^{(p)}} u_2)$ by Lemma~\ref{lem:padic-trans}(ii). Inductively, assume $(e_{k-1}^{(p)}, a_{k-1}, H_{k-1}^{(p)})$ has been computed ($k \ge 2$). Then $e_k^{(p)}$ is determined by~\eqref{eq:padic-ek}. Applying the modular binomial truncation of Lemma~\ref{lem:padic-trans}(iii) with parameter $e_k^{(p)}$ produces an integer $w_k$ congruent modulo $p^{e_k^{(p)} + 1}$ to the partial sum
+\[
+  \sum_{j=0}^{e_k^{(p)}} \binom{1/d_{k-1}^{(p)}}{j} \bigl(k_{d_{k-1}^{(p)}} p^{v_{d_{k-1}^{(p)}}}\bigr)^{j}
+\]
+(computed by inverting each term's reduced denominator modulo $p^{e_k^{(p)} + 1}$ via B\'ezout's identity) and satisfying $\bigl|\eta_{d_{k-1}^{(p)}}^{(p)} - w_k\bigr|_p < p^{-e_k^{(p)}}$, i.e., $w_k \equiv \eta_{d_{k-1}^{(p)}}^{(p)} \pmod{p^{e_k^{(p)} + 1}}$ in~$\Zp$. Reducing $a_{k-1} + p^{e_{k-1}^{(p)}} w_k + (1 + \varepsilon_k) p^{e_k^{(p)} - 2}$ to its least nonnegative residue modulo $p^{e_k^{(p)}}$ yields the exact unique integer $a_k \in \{0, \dots, p^{e_k^{(p)}} - 1\}$ satisfying~\eqref{eq:padic-ak}, and then $H_k^{(p)} = H\bigl((X - a_k)^{d_k^{(p)}} - p^{d_k^{(p)} e_k^{(p)}} u_{d_k^{(p)}}\bigr)$ is computed in finite integer arithmetic. Finally, given $M \ge 1$, set $b_M(\varepsilon) := a_{M+1}(\varepsilon) \in \{0, \dots, p^{e_{M+1}^{(p)}} - 1\}$. Since $e_1^{(p)} \ge 1$ and $e_j^{(p)} \ge e_{j-1}^{(p)} + 3$ for all $j \ge 2$ by Lemma~\ref{lem:padic-tree}(ii), induction gives $e_k^{(p)} \ge 3k - 2$ for all $k \ge 1$, so $e_{M+1}^{(p)} \ge 3M + 1 > M$. By~\eqref{eq:padic-step} and~\eqref{eq:padic-limit}, $|\Phi_p(\varepsilon) - \alpha_{M+1}^{(p)}(\varepsilon)|_p = |\alpha_{M+2}^{(p)}(\varepsilon) - \alpha_{M+1}^{(p)}(\varepsilon)|_p \le p^{-(e_{M+2}^{(p)} - 2)} \le p^{-(e_{M+1}^{(p)} + 1)} < p^{-e_{M+1}^{(p)}}$, while~\eqref{eq:padic-alphak} and $\eta_{d_{M+1}^{(p)}}^{(p)} \in \Zp^{\times}$ give $|\alpha_{M+1}^{(p)}(\varepsilon) - b_M(\varepsilon)|_p = |p^{e_{M+1}^{(p)}} \eta_{d_{M+1}^{(p)}}^{(p)}|_p = p^{-e_{M+1}^{(p)}}$. By the ultrametric triangle inequality, $\bigl|\Phi_p(\varepsilon) - b_M(\varepsilon)\bigr|_p = p^{-e_{M+1}^{(p)}} < p^{-M}$.
+\end{proof}
+
+\subsection{\texorpdfstring{$p$}{p}-Adic Height Cutoffs and Bounded-Gap Transfer}\label{sec:padic-measure}
+
+Fix $n \ge 1$ and $\varepsilon \in \{0, 1\}^{\N}$, and abbreviate $\xi := \Phi_p(\varepsilon)$, $\alpha_k := \alpha_k^{(p)}(\varepsilon)$, $q_k := q_k^{(p)}(\varepsilon) = p^{e_k^{(p)}(\varepsilon)}$, $d_k := d_k^{(p)}$, and $H_k := H_k^{(p)}(\varepsilon)$. For every $k \ge 1$ with $d_k > n$, define the $p$-adic height cutoff
+\begin{equation}\label{eq:padic-Bk}
+  B_k^{(p)}(n) := \left(\frac{1}{2}\, c_2^{(p)}(n, d_k)\, q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}}\right)^{\frac{1}{n + 3/2}}.
+\end{equation}
+
+\begin{lemma}\label{lem:padic-transfer}
+Let $n \ge 1$, let $P \in \Z[X]$ be a nonzero polynomial of degree at most~$n$ and height $H = H(P) \ge 1$, and let $k \ge 1$ satisfy $d_k > n$.
+\begin{enumerate}[\rm (i)]
+\item We have
+\begin{equation}\label{eq:padic-Palpha}
+  |P(\alpha_k)|_p \ge c_2^{(p)}(n, d_k)\, q_k^{-n(n + 3/2)} H^{-(n + 3/2)}.
+\end{equation}
+\item If $H \le B_k^{(p)}(n)$, then $|P(\xi)|_p = |P(\alpha_k)|_p$.
+\item We have
+\begin{equation}\label{eq:padic-Bk-bounds}
+  H_k^{\frac{\tau_{d_k}}{2(n + 3/2)}} \le B_k^{(p)}(n) \le H_k^{\frac{\tau_{d_k}}{n + 3/2}}.
+\end{equation}
+In particular, if $1 \le k_1 < k_2$ satisfy $d_{k_1}, d_{k_2} > n$, then $B_{k_2}^{(p)}(n) > B_{k_1}^{(p)}(n)$, and $B_k^{(p)}(n) \to \infty$ as $k \to \infty$ with $d_k > n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), write $P(X) = \sum_{j=0}^{n} b_j X^j$ and define $Q(Y) := P(a_k + q_k Y) \in \Z[Y]$, which is nonzero of degree at most $n < d_k$. Expanding $Q(Y) = \sum_{m=0}^{n} \bigl(\sum_{j=m}^{n} b_j \binom{j}{m} a_k^{j-m} q_k^m\bigr) Y^m$ and using $0 \le a_k < q_k$, each coefficient of~$Q$ has absolute value at most $\sum_{j=0}^{n} H \cdot 2^j q_k^j \le H q_k^n \sum_{j=0}^{n} 2^j < 2^{n+1} H q_k^n$. Applying~\eqref{eq:padic-meas} to $Q(\eta_{d_k}^{(p)}) = P(\alpha_k)$ gives
+\[
+  |P(\alpha_k)|_p = \bigl|Q(\eta_{d_k}^{(p)})\bigr|_p
+  \ge c_1^{(p)}(n, v_{d_k}) \bigl(2^{n+1} H q_k^n\bigr)^{-(n + 3/2)}
+  = c_2^{(p)}(n, d_k)\, q_k^{-n(n + 3/2)} H^{-(n + 3/2)}.
+\]
+
+For (ii), since $\xi, \alpha_k \in \Zp$ and $P \in \Z[X]$, factoring
+\[
+  P(\xi) - P(\alpha_k) = (\xi - \alpha_k) \sum_{j=1}^{n} b_j \sum_{r=0}^{j-1} \xi^r \alpha_k^{j-1-r}
+\]
+and applying the ultrametric inequality give $|P(\xi) - P(\alpha_k)|_p \le |\xi - \alpha_k|_p \le p^{-1} H_k^{-\tau_{d_k}}$ by~\eqref{eq:padic-limit}. When $H \le B_k^{(p)}(n)$, \eqref{eq:padic-Bk} and~\eqref{eq:padic-Palpha} imply
+\[
+  |P(\xi) - P(\alpha_k)|_p < H_k^{-\tau_{d_k}}
+  \le \frac{1}{2}\, c_2^{(p)}(n, d_k)\, q_k^{-n(n + 3/2)} H^{-(n + 3/2)}
+  \le \frac{1}{2}\, |P(\alpha_k)|_p < |P(\alpha_k)|_p,
+\]
+whence $|P(\xi)|_p = |P(\alpha_k)|_p$ by the ultrametric triangle inequality.
+
+For (iii), the upper bound in~\eqref{eq:padic-Bk-bounds} is immediate from $\frac{1}{2} c_2^{(p)}(n, d_k) < 1$ and $q_k \ge 1$. For the lower bound, \eqref{eq:padic-hk} gives $q_k \le H_k^{1/d_k}$ and $\frac{n(n + 3/2)}{d_k} < n + \frac{3}{2} \le d_k + \frac{1}{2} \le \frac{1}{4} \tau_{d_k}$, so $q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}} \ge H_k^{\frac{3}{4} \tau_{d_k}}$. If $d_k = 2$ (so $n = 1$), then $H_k^{\frac{1}{4} \tau_2} \ge (H_1^{(p),\low})^4 = (p^{2 e_1^{(p)}})^4 \ge 2 / c_2^{(p)}(1, 2)$. If $d_k \ge 3$, then $k \ge 2$ and $T_p(d_k) \le H_{k-1}^{(p),\low} \le H_k^{(p),\low} \le H_k$ by Lemma~\ref{lem:padic-epoch}(iii), the monotonicity of $H_j^{(p),\low}$, and~\eqref{eq:padic-hk}; since $\tau_2 \le \tau_{d_k}$ and $2(d_k + 2) \ge 10 > 4$ give $\frac{\tau_2}{2(d_k + 2)} \le \frac{\tau_{d_k}}{4}$, \eqref{eq:padic-T-ineq} yields
+\[
+  \frac{2}{c_2^{(p)}(n, d_k)}
+  \le T_p(d_k)^{\frac{\tau_2}{2(d_k + 2)}}
+  \le H_k^{\frac{\tau_2}{2(d_k + 2)}}
+  \le H_k^{\frac{\tau_{d_k}}{4}}.
+\]
+Thus $\frac{1}{2} c_2^{(p)}(n, d_k) q_k^{-n(n + 3/2)} H_k^{\tau_{d_k}} \ge H_k^{\frac{1}{2} \tau_{d_k}}$, proving the lower bound in~\eqref{eq:padic-Bk-bounds}. Finally, since $q_{j+1} \ge p^3 H_j^{\tau_{d_j}} \ge p^3 q_j^{d_j \tau_{d_j}} > q_j$, $(q_j)$ is strictly increasing, so for $1 \le k_1 < k_2$ with $d_{k_1}, d_{k_2} > n$ we have $H_{k_2} \ge q_{k_2}^{d_{k_2}} \ge q_{k_1 + 1}^{d_{k_2}} > \bigl(H_{k_1}^{\tau_{d_{k_1}}}\bigr)^{d_{k_2}}$, yielding $B_{k_2}^{(p)}(n) > B_{k_1}^{(p)}(n)$ and $B_k^{(p)}(n) \to \infty$ as $k \to \infty$ with $d_k > n$.
+\end{proof}
+
+\begin{proposition}\label{prop:padic-gap}
+For each integer $n \ge 1$, with $E(n) = \prod_{d=2}^{n} (d \tau_d)$ as in~\eqref{eq:arch-EM}, define
+\[
+  M_*^{(p)}(n) := \max_{2 \le d \le n} \bigl(p^4 \cdot (2 u_d 2^d)^{\tau_d}\bigr), \qquad
+  K_1^{(p)}(n) := (p^4)^{E(n)} \bigl(M_*^{(p)}(n)\bigr)^{n E(n)}
+\]
+(with $M_*^{(p)}(1) := p^4$). Then for any two consecutive indices $k_1 < k_2$ with $k_1 \ge K_0^{(p)}(n)$ and $d_{k_1}^{(p)} > n$, $d_{k_2}^{(p)} > n$, and any $\varepsilon \in \{0, 1\}^{\N}$,
+\[
+  q_{k_2}^{(p)}(\varepsilon) \le K_1^{(p)}(n) \Bigl(\bigl(H_{k_1}^{(p)}(\varepsilon)\bigr)^{\tau_{d_{k_1}^{(p)}}}\Bigr)^{E(n)}.
+\]
+\end{proposition}
+
+\begin{proof}
+By~\eqref{eq:padic-qk}, $q_{k_1 + 1}^{(p)} < p^4 (H_{k_1}^{(p)})^{\tau_{d_{k_1}^{(p)}}}$, settling the case $k_2 = k_1 + 1$. Otherwise, Lemma~\ref{lem:padic-epoch}(ii) gives $k_2 = k_1 + n$ with $d_{k_1 + 1}^{(p)} = 2, \dots, d_{k_2 - 1}^{(p)} = n$. For each $j \in \{k_1 + 1, \dots, k_2 - 1\}$, \eqref{eq:padic-qk} and~\eqref{eq:padic-hk} give
+\[
+  q_{j+1}^{(p)} < p^4 \bigl(H_j^{(p)}\bigr)^{\tau_{d_j^{(p)}}}
+  \le p^4 \Bigl(2 u_{d_j^{(p)}} 2^{d_j^{(p)}} \bigl(q_j^{(p)}\bigr)^{d_j^{(p)}}\Bigr)^{\tau_{d_j^{(p)}}}
+  \le M_*^{(p)}(n) \bigl(q_j^{(p)}\bigr)^{d_j^{(p)} \tau_{d_j^{(p)}}}.
+\]
+Iterating by induction across $j = k_1 + 1, \dots, k_2 - 1$ as in Proposition~\ref{prop:arch-gap} yields an exponent of $M_*^{(p)}(n)$ at most $(n - 1) E(n) \le n E(n)$ (as $M_*^{(p)}(n) \ge p^4 > 1$), giving
+\[
+  q_{k_2}^{(p)}
+  \le (p^4)^{E(n)} \bigl(M_*^{(p)}(n)\bigr)^{(n-1) E(n)} \Bigl(\bigl(H_{k_1}^{(p)}\bigr)^{\tau_{d_{k_1}^{(p)}}}\Bigr)^{E(n)}
+  \le K_1^{(p)}(n) \Bigl(\bigl(H_{k_1}^{(p)}\bigr)^{\tau_{d_{k_1}^{(p)}}}\Bigr)^{E(n)}. \qedhere
+\]
+\end{proof}
+
+\subsection{Uniform \texorpdfstring{$p$}{p}-Adic Transcendence Measures and Proof of Theorem~\ref{thm:padic}}\label{sec:proof-thm3}
+
+\begin{proposition}\label{prop:padic-measure}
+For each integer $n \ge 1$, define
+\begin{equation}\label{eq:padic-Cn}
+  C_n^{(p)} := 2 n \left(n + \frac{3}{2}\right)^{2} E(n) + n + \frac{5}{2}
+\end{equation}
+and
+\begin{equation}\label{eq:padic-cn}
+  c_n^{(p)} := c_2^{(p)}(n, n + 1) \cdot
+  \min\!\left(\bigl(q_{K_0^{(p)}(n)}^{(p),\high}\bigr)^{-n(n + 3/2)},\, \bigl(K_1^{(p)}(n)\bigr)^{-n(n + 3/2)}\right).
+\end{equation}
+Then for every $\varepsilon \in \{0, 1\}^{\N}$ and every nonzero polynomial $P \in \Z[X]$ of degree at most~$n$,
+\[
+  \bigl|P(\Phi_p(\varepsilon))\bigr|_p \ge c_n^{(p)} H(P)^{-C_n^{(p)}}.
+\]
+\end{proposition}
+
+\begin{proof}
+Fix $\varepsilon \in \{0, 1\}^{\N}$ and write $\xi := \Phi_p(\varepsilon)$ and $H := H(P) \ge 1$. If $1 \le H \le B_{K_0^{(p)}(n)}^{(p)}(n)$, Lemma~\ref{lem:padic-transfer}(i)--(ii) at $k = K_0^{(p)}(n)$ and $q_{K_0^{(p)}(n)}^{(p)} \le q_{K_0^{(p)}(n)}^{(p),\high}$ give
+\[
+  |P(\xi)|_p = \bigl|P\bigl(\alpha_{K_0^{(p)}(n)}^{(p)}\bigr)\bigr|_p
+  \ge c_2^{(p)}(n, n + 1) \bigl(q_{K_0^{(p)}(n)}^{(p),\high}\bigr)^{-n(n + 3/2)} H^{-(n + 3/2)}
+  \ge c_n^{(p)} H^{-C_n^{(p)}}.
+\]
+
+If $H > B_{K_0^{(p)}(n)}^{(p)}(n)$, since $B_k^{(p)}(n) \to \infty$ as $k \to \infty$ with $d_k^{(p)} > n$ (Lemma~\ref{lem:padic-transfer}(iii)) and Lemma~\ref{lem:padic-epoch}(i), let $k_2$ be the least index strictly greater than $K_0^{(p)}(n)$ such that $d_{k_2}^{(p)} > n$ and $H \le B_{k_2}^{(p)}(n)$, and let $k_1$ be the largest index in $[K_0^{(p)}(n), k_2)$ with $d_{k_1}^{(p)} > n$. Then $k_1 < k_2$ are consecutive indices with $k_1 \ge K_0^{(p)}(n)$, $d_{k_1}^{(p)}, d_{k_2}^{(p)} > n$, and $B_{k_1}^{(p)}(n) < H \le B_{k_2}^{(p)}(n)$. Lemma~\ref{lem:padic-transfer}(i)--(ii) at $k = k_2$ gives
+\[
+  |P(\xi)|_p = \bigl|P\bigl(\alpha_{k_2}^{(p)}\bigr)\bigr|_p
+  \ge c_2^{(p)}\bigl(n, d_{k_2}^{(p)}\bigr) \bigl(q_{k_2}^{(p)}\bigr)^{-n(n + 3/2)} H^{-(n + 3/2)},
+\]
+while~\eqref{eq:padic-Bk-bounds} and Proposition~\ref{prop:padic-gap} yield $q_{k_2}^{(p)} < K_1^{(p)}(n) H^{2(n + 3/2) E(n)}$. By Lemma~\ref{lem:padic-epoch}(ii), either $d_{k_2}^{(p)} = n + 1$ (so $c_2^{(p)}(n, d_{k_2}^{(p)}) \ge c_2^{(p)}(n, n + 1) H^{-1}$), or else $k_2 = k_1 + 1$ and $d_{k_2}^{(p)} \ge n + 2 \ge 3$, in which case~\eqref{eq:padic-T-ineq}, Lemma~\ref{lem:padic-epoch}(iii), monotonicity of $(\tau_d)$, and~\eqref{eq:padic-Bk-bounds} give
+\[
+  c_2^{(p)}\bigl(n, d_{k_2}^{(p)}\bigr)^{-1}
+  < T_p\bigl(d_{k_2}^{(p)}\bigr)^{\frac{\tau_2}{2(n + 3/2)}}
+  \le \bigl(H_{k_1}^{(p)}\bigr)^{\frac{\tau_{d_{k_1}^{(p)}}}{2(n + 3/2)}}
+  \le B_{k_1}^{(p)}(n) < H,
+\]
+whence $c_2^{(p)}(n, d_{k_2}^{(p)}) > H^{-1} > c_2^{(p)}(n, n + 1) H^{-1}$. Combining these bounds yields
+\[
+  |P(\xi)|_p
+  \ge c_2^{(p)}(n, n + 1) H^{-1} \cdot \bigl(K_1^{(p)}(n)\bigr)^{-n(n + 3/2)} H^{-2 n (n + 3/2)^2 E(n)} \cdot H^{-(n + 3/2)}
+  \ge c_n^{(p)} H^{-C_n^{(p)}}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:padic}]
+Given any sequence of integers $(\tau_d)_{d \ge 2}$ satisfying $\tau_d \ge 4d^2$, replace $(\tau_d)_{d \ge 2}$ by the nondecreasing majorant $\tilde{\tau}_d := \max_{2 \le j \le d} \tau_j \ge \tau_d \ge 4d^2$ and, for each prime~$p$, apply the construction of Subsections~\ref{sec:padic-gen}--\ref{sec:padic-tree} to obtain $\Phi_p \colon \{0, 1\}^{\N} \to \Zp$ and the positive constants $(C_n^{(p)})_{n \ge 1}$ and $(c_n^{(p)})_{n \ge 1}$ in~\eqref{eq:padic-Cn} and~\eqref{eq:padic-cn}. By Lemma~\ref{lem:padic-tree}(iv), $\Phi_p$ is a continuous injection, hence a homeomorphism onto its compact image, which is a Cantor set of cardinality $2^{\aleph_0}$.
+
+To establish the jointly uniform finite-prefix computability assertions~(a) and~(b), reuse the clamped nondecreasing extension $\sigma_L$ ($L \in \N_0^*$) and the inverse-square-root lower approximator $\psi \colon \N \times \N_0 \to \Q$ from the proof of Theorem~\ref{thm:arch}. Observe that $C_n^{(p)}(\sigma)$ in~\eqref{eq:padic-Cn} is rational and independent of~$p$. At $n = 1$, we have $E(1) = 1$, $M_*^{(p)}(1) = p^4$, $K_1^{(p)}(1; \sigma) = p^8$, and $K_0^{(p)}(1; \sigma) = 1$ with $q_1^{(p),\high}(\sigma) = p^{e_1^{(p)}}$, so $C_1^{(p)}(\sigma)$ and $c_1^{(p)}(\sigma)$ read no entry $\sigma(d)$ with $d \ge 2$; for $n \ge 2$, the same induction on transitions $2 \le k \le K_0^{(p)}(n; \sigma)$ as in Theorem~\ref{thm:arch} (using $d_{k-1}^{(p)} \le n$ and noting that $T_p(D + 1)$ in~\eqref{eq:padic-T} reads only $\sigma(2)$) shows that $C_n^{(p)}(\sigma)$ and $c_n^{(p)}(\sigma)$ depend only on $(\sigma(2), \dots, \sigma(n))$. Likewise, $2 \le d_k^{(p)} \le k + 1$ for every $k \ge 1$, so for every $M \ge 1$ the first $M$ transitions ($k = 2, \dots, M + 1$) of~\eqref{eq:padic-env-low}--\eqref{eq:padic-env-high} and~\eqref{eq:padic-ek}--\eqref{eq:padic-ak} read only $\sigma(2), \dots, \sigma(M + 1)$ and $\varepsilon|_M = (\varepsilon_2, \dots, \varepsilon_{M+1})$. For any prime~$p$, $n \in \N$, and nondecreasing $\sigma \ge (4d^2)$, set
+\[
+  D_n^{(p)}(\sigma) := c_2^{(p)}(n, n + 1)^{-2}
+  \max\!\Bigl(q_{K_0^{(p)}(n; \sigma)}^{(p),\high}(\sigma),\, K_1^{(p)}(n; \sigma)\Bigr)^{n(2n + 3)} \in \N,
+\]
+so that $c_n^{(p)}(\sigma) = D_n^{(p)}(\sigma)^{-1/2}$ by~\eqref{eq:padic-cn}. Define $\widetilde{C}_F(L, n) := C_n^{(p)}(\sigma_L) \in \Q$ (independent of~$p$, reduced to lowest terms). Given $(L, p, n, M) \in \N_0^* \times \N \times \N \times \N$ and $(L, p, \mathbf{b}, M) \in \N_0^* \times \N \times \{0, 1\}^* \times \N$, first test whether $p$ is prime by trial division. If $p$ is prime, set $\widetilde{c}_F(L, p, n, M) := \psi\bigl(D_n^{(p)}(\sigma_L), M\bigr) \in \Q$ (in lowest terms) and set $b_F(L, p, \mathbf{b}, M) := a_{M+1} \in \Z$, obtained by running $M$ deterministic transitions of Lemma~\ref{lem:padic-epoch}(iv) with $\sigma_L$, the prime~$p$, and $\mathbf{b}$ padded with zeros beyond its length; if $p = 1$ or $p$ is composite, assign the fixed default values $\widetilde{c}_F(L, p, n, M) := 1$ and $b_F(L, p, \mathbf{b}, M) := 0$. Every subroutine ($\ell \in \{2, 3\}$, $v_p(d)$, $B_p(d - 1, d)$, $v_d$, $k_d$, $u_d$, $c_2^{(p)}(n, d)^{-2}$, $e_1^{(p)}$, $T_p(D)$, the epoch recursions, and modular binomial truncation) takes $p$ as an explicit input integer and terminates in finitely many steps whenever $p$ is prime (since $\sigma_L(d) \ge 4d^2$ for all $d \ge 2$). Thus $\widetilde{C}_F \colon \N_0^* \times \N \to \Q$, $\widetilde{c}_F \colon \N_0^* \times \N \times \N \times \N \to \Q$, and $b_F \colon \N_0^* \times \N \times \{0, 1\}^* \times \N \to \Z$ are total Turing-computable functionals on their entire domains; evaluating at $L = \tau_{\le n}$ and $(L, \mathbf{b}) = (\tau_{\le M+1}, \varepsilon|_M)$ verifies parts~(a) and~(b) by the approximation bounds for~$\psi$ and Lemma~\ref{lem:padic-epoch}(iv).
+
+For part~(c), fix a prime~$p$ and $\varepsilon \in \{0, 1\}^{\N}$, and set $\xi := \Phi_p(\varepsilon) \in \Zp$. Proposition~\ref{prop:padic-measure} yields $|P(\xi)|_p \ge c_n^{(p)} H(P)^{-C_n^{(p)}} > 0$ for every $n \ge 1$ and every nonzero $P \in \Z[X]$ of degree at most~$n$. This establishes part~(c)(ii), implies $w_n(\xi) \le C_n^{(p)} - 1 < \infty$ for every $n \ge 1$, and shows in particular that $\xi$ is transcendental. Next, fix an integer $d \ge 2$. By Lemma~\ref{lem:padic-epoch}(i), $d_k^{(p)} = d$ for infinitely many indices~$k$. By~\eqref{eq:padic-step} and~\eqref{eq:padic-limit}, $|\xi - \alpha_{k+1}^{(p)}(\varepsilon)|_p \le p^{-(e_{k+2}^{(p)} - 2)} < p^{-(e_{k+1}^{(p)} - 1)} \le |\xi - \alpha_k^{(p)}(\varepsilon)|_p$ for all $k \ge 1$, so the $p$-adic algebraic numbers $\alpha_k^{(p)}(\varepsilon) \in \Zp$ are pairwise distinct, with degree~$d$ and height $H_k^{(p)}(\varepsilon) \to \infty$ along those indices. By~\eqref{eq:padic-limit},
+\[
+  0 < \bigl|\xi - \alpha_k^{(p)}(\varepsilon)\bigr|_p
+  \le p^{-1} \bigl(H_k^{(p)}(\varepsilon)\bigr)^{-\tilde{\tau}_d}
+  < \bigl(H_k^{(p)}(\varepsilon)\bigr)^{-(\tau_d - 1) - 1},
+\]
+whence $w_d^*(\xi) \ge \tau_d - 1$. Moreover, for any algebraic number $\alpha \in \Qp$ of degree at most~$d$ with $|\xi - \alpha|_p \le 1$ (so $\alpha \in \Zp$), letting $F_{\alpha} \in \Z[X]$ be its primitive minimal polynomial, transcendence of~$\xi$ and the ultrametric inequality on~$\Zp$ give $0 < |F_{\alpha}(\xi)|_p = |F_{\alpha}(\xi) - F_{\alpha}(\alpha)|_p \le |\xi - \alpha|_p$ (and each polynomial has at most~$d$ roots), so $w_d(\xi) \ge w_d^*(\xi) \ge \tau_d - 1$. This proves part~(c)(i). Since $\tau_d \ge 4d^2$, we have $w(\xi) = \limsup_{d \to \infty} w_d(\xi)/d = \infty$, while $w_n(\xi) \le C_n^{(p)} - 1 < \infty$ for every $n \ge 1$. Thus every $\xi \in \Phi_p(\{0, 1\}^{\N})$ is a $p$-adic $T$-number. Finally, specializing to $\tau_d = 4d^2$ and $\varepsilon = (0, 0, \dots)$, the integers $b_{p, M} := b_F(\tau_{\le M+1}, p, 0^M, M) \in \Z$ satisfy $|\xi_{p, 0} - b_{p, M}|_p < p^{-M}$ for every $M \ge 1$, establishing the Turing computability of $\xi_{p, 0} = \Phi_p(0, 0, \dots)$.
+\end{proof}
+
+\section{Concluding Remarks}\label{sec:remarks}
+
+We record two brief observations concerning the quantitative features of the constructions in Theorems~\ref{thm:arch} and~\ref{thm:padic}.
+
+First, for $\tau_d = 4d^2$, both the archimedean transcendence exponents $C_n$ in~\eqref{eq:arch-Cn} and their $p$-adic counterparts $C_n^{(p)}$ in~\eqref{eq:padic-Cn} grow asymptotically as $2n^3 \prod_{d=2}^{n}(4d^3) = 2 \cdot 4^{n-1} n^3 (n!)^3$, which is super-exponential in~$n$. This growth arises directly from the bounded-gap iteration in Propositions~\ref{prop:arch-gap} and~\ref{prop:padic-gap}, where passing from $k_1$ to $k_2 = k_1 + n$ traverses all intermediate degrees $2, 3, \dots, n$. A comparable factorial growth occurs in Schlickewei's original $p$-adic existence proof~\cite{Schlickewei1981} (where $w_n^*(\xi) = B_n$ with $B_1 > 9$ and $B_n > 3n^2 B_{n-1}$ for $n > 1$). By contrast, ineffective constructions yield real and $p$-adic $T$-numbers of cubic growth: for any nondecreasing real sequences $(w_n)_{n \ge 1}$ and $(w_n^*)_{n \ge 1}$ with $w_n^* \le w_n \le w_n^* + (n - 1)/n$, both are realized in~$\R$ once $w_n > n^3 + 3n^2 + 5n + 1$ (see Bugeaud~\cite[Theorem~7.1]{Bugeaud2004}) and in~$\Qp$ once $w_n > n^3 + 2n^2 + 5n + 2$ (see Pejkovi\'c~\cite{Pejkovic2013}). Determining whether $T$-numbers exist with sub-cubic growth (say $w_n(\xi) \ll n^2$; cf.\ Bugeaud~\cite[Chapter~7 and Problem~9]{Bugeaud2004}) remains open even ineffectively, and obtaining polynomial growth of $w_n(\xi)$ effectively remains open altogether.
+
+Second, because the height envelopes $H_k^{\low}$ and $H_k^{(p),\low}$ grow double-exponentially in~$k$, the Cantor sets $\Phi(\{0, 1\}^{\N}) \subset \R$, $\Phi_{\C}(\{0, 1\}^{\N}) \subset \C \setminus \R$, and $\Phi_p(\{0, 1\}^{\N}) \subset \Zp$ all have Hausdorff dimension zero. Whether one can combine effective Pad\'e measures with a higher-branching tree to obtain effective constructions of sets of $T$-numbers of positive Hausdorff dimension is an interesting problem.
+
+\section*{Use of Artificial Intelligence}
+
+This research was conducted by the author in collaboration with Gemini~4 for proof development, algebraic and numerical verification, literature search, and \LaTeX{} manuscript preparation.
+
+\begin{thebibliography}{19}
+
+\bibitem{Baker1964a}
+A.~Baker, \emph{Rational approximations to certain algebraic numbers}, Proc. London Math. Soc. (3) \textbf{14} (1964), 385--398.
+
+\bibitem{Baker1964b}
+A.~Baker, \emph{Rational approximations to $\sqrt[3]{2}$ and other algebraic numbers}, Quart. J. Math. Oxford Ser. (2) \textbf{15} (1964), 375--383.
+
+\bibitem{Baker1975}
+A.~Baker, \emph{Transcendental Number Theory}, Cambridge University Press, Cambridge, 1975.
+
+\bibitem{Bennett1997}
+M.~A.~Bennett, \emph{Effective measures of irrationality for certain algebraic numbers}, J. Austral. Math. Soc. Ser. A \textbf{62} (1997), 329--344.
+
+\bibitem{Bugeaud2004}
+Y.~Bugeaud, \emph{Approximation by Algebraic Numbers}, Cambridge Tracts in Mathematics \textbf{160}, Cambridge University Press, Cambridge, 2004.
+
+\bibitem{Chudnovsky1983}
+G.~V.~Chudnovsky, \emph{On the method of Thue--Siegel}, Ann. of Math. (2) \textbf{117} (1983), 325--382.
+
+\bibitem{Koksma1939}
+J.~F.~Koksma, \emph{\"Uber die Mahlersche Klasseneinteilung der transzendenten Zahlen und die Approximation komplexer Zahlen durch algebraische Zahlen}, Monatsh. Math. Phys. \textbf{48} (1939), 176--189.
+
+\bibitem{LeVeque1953}
+W.~J.~LeVeque, \emph{On Mahler's $U$-numbers}, J. London Math. Soc. \textbf{28} (1953), 220--229.
+
+\bibitem{Mahler1932a}
+K.~Mahler, \emph{Zur Approximation der Exponentialfunktion und des Logarithmus. Teil I}, J. Reine Angew. Math. \textbf{166} (1932), 118--136.
+
+\bibitem{Mahler1932b}
+K.~Mahler, \emph{\"Uber das Ma\ss{} der Menge aller $S$-Zahlen}, Math. Ann. \textbf{106} (1932), 131--139.
+
+\bibitem{Mahler1935}
+K.~Mahler, \emph{\"Uber eine Klasseneinteilung der $p$-adischen Zahlen}, Mathematica (Zutphen) \textbf{3B} (1935), 177--185.
+
+\bibitem{Mahler1982}
+K.~Mahler, \emph{Fifty years as a mathematician}, J. Number Theory \textbf{14} (1982), 121--155.
+
+\bibitem{Pejkovic2013}
+T.~Pejkovi\'c, \emph{On $p$-adic $T$-numbers}, Publ. Math. Debrecen \textbf{82} (2013), 549--567.
+
+\bibitem{Rickert1993}
+J.~H.~Rickert, \emph{Simultaneous rational approximations and related Diophantine equations}, Math. Proc. Cambridge Philos. Soc. \textbf{113} (1993), 461--472.
+
+\bibitem{Schlickewei1981}
+H.~P.~Schlickewei, \emph{$p$-adic $T$-numbers do exist}, Acta Arith. \textbf{39} (1981), 181--191.
+
+\bibitem{Schmidt1970}
+W.~M.~Schmidt, \emph{$T$-numbers do exist}, Symposia Mathematica, Vol.~IV (INDAM, Rome, 1968/69), Academic Press, London, 1970, pp.~3--26.
+
+\bibitem{Schmidt1971}
+W.~M.~Schmidt, \emph{Mahler's $T$-numbers}, 1969 Number Theory Institute (Proc. Sympos. Pure Math., Vol.~XX, State Univ. New York, Stony Brook, N.Y., 1969), Amer. Math. Soc., Providence, R.I., 1971, pp.~275--286.
+
+\bibitem{Sprindzuk1969}
+V.~G.~Sprind\v{z}uk, \emph{Mahler's Problem in Metric Number Theory}, Translations of Mathematical Monographs \textbf{25}, Amer. Math. Soc., Providence, R.I., 1969.
+
+\bibitem{Wirsing1961}
+E.~Wirsing, \emph{Approximation mit algebraischen Zahlen beschr\"ankten Grades}, J. Reine Angew. Math. \textbf{206} (1961), 67--77.
+
+\end{thebibliography}
+
+\bigskip
+\noindent\textsc{Prince Anand}\\
+\emph{E-mail address:} [\texttt{princeanand123pc@gmail.com}]
+
+\end{document}
