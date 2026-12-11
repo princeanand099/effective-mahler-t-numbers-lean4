@@ -3,6 +3,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Computability.Partrec
 import Mathlib.Data.EReal.Basic
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.RingTheory.Polynomial.Content
 
 /-!
@@ -10,8 +11,8 @@ import Mathlib.RingTheory.Polynomial.Content
 
 This file contains the standard Mahler and Koksma approximation definitions from Section 1
 of *Effective Constructions of Real, Complex, and p-Adic Mahler T-Numbers* (Prince Anand, 2026),
-together with standard Mathlib Turing-computability predicates for rational-valued functions,
-formulated purely on top of Mathlib.
+an explicit real-approximant variant `realKoksmaWStar` (`α ∈ ℝ`), and standard Mathlib
+Turing-computability predicates for rational-valued functions, formulated purely on top of Mathlib.
 -/
 
 namespace EffectiveMahlerTNumbers
@@ -19,6 +20,11 @@ namespace EffectiveMahlerTNumbers
 /-- Naive height `H(P) := max_{0 ≤ j ≤ deg P} |a_j|` of an integer polynomial `P ∈ ℤ[X]`. -/
 def polyHeight (P : Polynomial ℤ) : ℕ :=
   P.support.sup (fun j => (P.coeff j).natAbs)
+
+/-- `F ∈ ℤ[X]` is the primitive minimal polynomial (with positive leading coefficient)
+of a real algebraic number `α ∈ ℝ`. -/
+def IsPrimitiveMinimalPolyR (F : Polynomial ℤ) (α : ℝ) : Prop :=
+  Irreducible F ∧ F.IsPrimitive ∧ 0 < F.leadingCoeff ∧ Polynomial.aeval α F = 0
 
 /-- `F ∈ ℤ[X]` is the primitive minimal polynomial (with positive leading coefficient)
 of an algebraic number `α ∈ ℂ`. -/
@@ -39,6 +45,16 @@ noncomputable def mahlerW (ξ : ℂ) (n : ℕ) : EReal :=
       P ≠ 0 ∧ P.natDegree ≤ n ∧
       0 < ‖Polynomial.aeval ξ P‖ ∧
       ‖Polynomial.aeval ξ P‖ < (polyHeight P : ℝ) ^ (-w) }.Infinite }
+
+/-- Real-approximant Koksma exponent `w_n^{*,ℝ}(ξ)` for `ξ ∈ ℝ` and `n ≥ 1`:
+the supremum of real `w` such that `0 < |ξ - α| < H(α)^{-w - 1}` has infinitely many solutions
+in real algebraic numbers `α ∈ ℝ` of degree at most `n`. -/
+noncomputable def realKoksmaWStar (ξ : ℝ) (n : ℕ) : EReal :=
+  sSup { x : EReal | ∃ w : ℝ, x = (w : EReal) ∧
+    { α : ℝ | ∃ F : Polynomial ℤ,
+      IsPrimitiveMinimalPolyR F α ∧ F.natDegree ≤ n ∧
+      0 < |ξ - α| ∧
+      |ξ - α| < (polyHeight F : ℝ) ^ (-w - 1) }.Infinite }
 
 /-- Koksma's approximation exponent `w_n^*(ξ)` for `ξ ∈ ℂ` and `n ≥ 1`:
 the supremum of real `w` such that `0 < |ξ - α| < H(α)^{-w - 1}` has infinitely many solutions
