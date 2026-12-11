@@ -12,7 +12,7 @@ The proof derives archimedean and $p$-adic linear independence measures for powe
 
 ## Lean formalization
 
-The Lean 4 development (pinned to `v4.35.0` in `lean-toolchain`, with Mathlib4 and `leanprover/comparator` pinned in `lakefile.toml`) formalizes Theorem 1.1, Corollary 1.2(i)–(ii), Theorem 1.3, and Theorem 1.4(i)–(ii) of the accompanying manuscript with no hypotheses and no external axioms. `comparator/Challenge.lean` contains only the single declaration `EffectiveMahlerTNumbers.theorem_main`, formulated solely on top of Mathlib via `comparator/ChallengeDefs.lean`.
+The Lean 4 development (pinned to `v4.35.0` in `lean-toolchain`, with Mathlib4 and `leanprover/comparator` pinned in `lakefile.toml`) formalizes Theorem 1.1, Corollary 1.2(i)–(ii), Theorem 1.3, and Theorem 1.4(i)–(ii) of the accompanying manuscript ([PDF](Effectiverealcomplexpadicmahlertnumbers.pdf), [LaTeX](effectiverealcomplexpadicmahlertnumbers.tex)) with no hypotheses and no external axioms. `comparator/Challenge.lean` contains only the single declaration `EffectiveMahlerTNumbers.theorem_main`, formulated solely on top of Mathlib via `comparator/ChallengeDefs.lean`.
 
 *Note on the manuscript:* Because the Lean 4 formalization was completed after the manuscript was originally drafted, the accompanying PDF/LaTeX write-up may still contain minor repairable errors or discrepancies relative to the formal proof. The manuscript has been synced to the Lean formalization as closely as possible, and community pull requests to further align the exposition with the formal proof are welcome.
 
