@@ -5,6 +5,6 @@ type: software
 authors:
   - family-names: Anand
     given-names: Prince
-date-released: 2026-12-07
+date-released: 2026-12-12
 license: Apache-2.0
 repository-code: "https://github.com/princeanand099/effective-mahler-t-numbers-lean4"
