@@ -373,16 +373,19 @@ lemma archT_spec {τ : ℕ → ℕ} (hτ2 : 16 ≤ τ 2) {D n : ℕ} (hD : 3 ≤
     exact lt_of_lt_of_le hlt (le_trans hpart1 hpart2)
   exact ⟨hpart1, hpart2, hpart3⟩
 
-lemma archE1_exists : ∃ e : ℕ, 2 ≤ e ∧ 16 * c2ArchInvSq 1 2 ≤ (archM 2 * (2 ^ e) ^ 2) ^ 8 := by
-  refine ⟨16 * c2ArchInvSq 1 2 + 2, by omega, ?_⟩
-  set N := 16 * c2ArchInvSq 1 2
+private lemma archE1_exists_aux (N m : ℕ) (hm : 1 ≤ m) :
+    ∃ e : ℕ, 2 ≤ e ∧ N ≤ (m * (2 ^ e) ^ 2) ^ 8 := by
+  refine ⟨N + 2, by omega, ?_⟩
   have h1 : N < 2 ^ (N + 2) := lt_trans (by omega) Nat.lt_two_pow_self
   have h2 : 2 ^ (N + 2) ≤ (2 ^ (N + 2)) ^ 2 := Nat.le_self_pow (by norm_num) _
-  have h3 : (2 ^ (N + 2)) ^ 2 ≤ archM 2 * (2 ^ (N + 2)) ^ 2 :=
-    Nat.le_mul_of_pos_left _ (by have := archM_ge_two 2; omega)
-  have h4 : archM 2 * (2 ^ (N + 2)) ^ 2 ≤ (archM 2 * (2 ^ (N + 2)) ^ 2) ^ 8 :=
+  have h3 : (2 ^ (N + 2)) ^ 2 ≤ m * (2 ^ (N + 2)) ^ 2 :=
+    Nat.le_mul_of_pos_left _ (by omega)
+  have h4 : m * (2 ^ (N + 2)) ^ 2 ≤ (m * (2 ^ (N + 2)) ^ 2) ^ 8 :=
     Nat.le_self_pow (by norm_num) _
   exact le_trans (le_of_lt h1) (le_trans h2 (le_trans h3 h4))
+
+lemma archE1_exists : ∃ e : ℕ, 2 ≤ e ∧ 16 * c2ArchInvSq 1 2 ≤ (archM 2 * (2 ^ e) ^ 2) ^ 8 :=
+  archE1_exists_aux (16 * c2ArchInvSq 1 2) (archM 2) (by have := archM_ge_two 2; omega)
 
 /-- Exact least starting dyadic exponent `e_1 ≥ 2` from Section 4.1. -/
 def archE1 : ℕ := Nat.find archE1_exists
