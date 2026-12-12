@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       full_verify:
-        description: "Run statement lock, static hygiene, AuditAxioms, and lake comparator (Lean + leanchecker-paranoid)"
+        description: "Run statement lock, static hygiene, AuditAxioms, and lake comparator (Lean + con-leche)"
         required: false
         type: boolean
         default: true
@@ -137,15 +137,15 @@ jobs:
                 audit_rc=$build_rc
               fi
 
-              echo "=== 4. LAKE COMPARATOR (DEFAULT LEAN + LEANCHECKER-PARANOID) ==="
+              echo "=== 4. LAKE COMPARATOR (DEFAULT LEAN + CON-LECHE) ==="
               if [ "$build_rc" -eq 0 ] && [ "$audit_rc" -eq 0 ]; then
                 export PATH="$(lean --print-prefix)/bin:$PATH"
                 if [ "$PARANOID" = "true" ]; then
                   echo "Running lake comparator --paranoid (all bundled v4.35.0 kernels)"
                   COMP_ARGS="--paranoid"
                 else
-                  python3 -c 'import json; cfg = json.load(open("comparator.json")); cfg.pop("enable_nanoda", None); cfg["external_kernels"] = {"leanchecker-paranoid": ["leanchecker-paranoid"]}; json.dump(cfg, open("/tmp/comparator_kernel.json", "w"), indent=2)'
-                  echo "Running lake comparator with default Lean kernel + leanchecker-paranoid ($(which leanchecker-paranoid))"
+                  python3 -c 'import json; cfg = json.load(open("comparator.json")); cfg.pop("enable_nanoda", None); cfg["external_kernels"] = {"con-leche": ["con-leche"]}; json.dump(cfg, open("/tmp/comparator_kernel.json", "w"), indent=2)'
+                  echo "Running lake comparator with default Lean kernel + con-leche ($(which con-leche))"
                   COMP_ARGS="--config /tmp/comparator_kernel.json"
                 fi
                 timeout 3600 lake comparator $COMP_ARGS 2>&1
