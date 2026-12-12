@@ -883,77 +883,157 @@ theorem theorem_main :
     rw [padicBFUniform_eq τ hτ p ε M]
     exact happrox ε M hM
 
+private lemma computableRat_archR_spec
+    (rF : List ℕ → List Bool → ℕ → ℚ)
+    (hrF : ComputableRat (fun x : List ℕ × List Bool × ℕ => rF x.1 x.2.1 x.2.2))
+    (tp : ℕ → List ℕ) (htp : Primrec tp)
+    (rep : ℕ → List Bool) (hrep : Primrec rep) :
+    ComputableRat (fun M => rF (tp (M + 2)) (rep M) M) := by
+  have harg : Computable (fun M : ℕ => (tp (M + 2), rep M, M)) :=
+    ((htp.comp (Primrec.succ.comp (Primrec.succ.comp Primrec.id))).to_comp).pair
+      (hrep.to_comp.pair Computable.id)
+  exact ⟨hrF.1.comp harg, hrF.2.comp harg⟩
+
+private lemma computableRat₂_archCApprox_spec
+    (cApproxF : List ℕ → ℕ → ℕ → ℚ)
+    (hcApproxF : ComputableRat (fun x : List ℕ × ℕ × ℕ => cApproxF x.1 x.2.1 x.2.2))
+    (tp : ℕ → List ℕ) (htp : Primrec tp) :
+    ComputableRat₂ (fun n M => cApproxF (tp (n + 1)) n M) := by
+  have harg : Computable (fun p : ℕ × ℕ => (tp (p.1 + 1), p.1, p.2)) :=
+    ((htp.comp (Primrec.succ.comp Primrec.fst)).to_comp).pair
+      (Computable.fst.pair Computable.snd)
+  exact ⟨hcApproxF.1.comp harg, hcApproxF.2.comp harg⟩
+
 /-- **Corollary 1.2(i) (Bugeaud's Problem 10, canonical instance `τ_d = 4 d^2`, `ε = (0, 0, ...)`)**:
 There exists a real Mahler T-number `ξ ∈ (5/4, 7/4)` with formally Turing-computable rational
-approximants `r₀ : ℕ → ℚ` (`|ξ - r₀ M| < 2^{-M}` for all `M ≥ 1`), formally Turing-computable
-positive rational transcendence-measure bounds `c, C : ℕ → ℚ` with explicit closed-form exponent
-(5.5), lower bounds `4 d^2 - 1 ≤ w_d^{*,ℝ}(ξ) ≤ w_d^*(ξ) ≤ w_d(ξ)` for all `d ≥ 2`, and whose
-complex translate `ζ = ξ + i ∈ ℂ \ ℝ` is a non-real complex Mahler T-number with
-`w_{2d}(ζ) ≥ (4 d^2 - 2)/2` and explicit effective transcendence measures. -/
+approximants `r₀ : ℕ → ℚ` (`|ξ - r₀ M| < 2^{-M}` for all `M ≥ 1`), the exact closed-form
+transcendence-measure constants `exactArchc τ n` (with formally Turing-computable positive lower
+dyadic approximants `cApprox : ℕ → ℕ → ℚ` satisfying `|exactArchc τ n - cApprox n M| < 2^{-M}`)
+and `exactArchC τ n` (with formally Turing-computable `C : ℕ → ℚ` equal to `exactArchC τ n` and
+explicit closed-form exponent (5.5)), lower bounds `4 d^2 - 1 ≤ w_d^{*,ℝ}(ξ) ≤ w_d^*(ξ) ≤ w_d(ξ)`
+for all `d ≥ 2`, and whose complex translate `ζ = ξ + i ∈ ℂ \ ℝ` is a non-real complex Mahler
+T-number with `w_{2d}(ζ) ≥ (4 d^2 - 2)/2` and explicit effective transcendence measures with
+`exactArchc τ (2 * n)` and `exactArchC τ (2 * n)`. -/
 theorem corollary_1_2_i :
-    let E : ℕ → ℕ := fun n => ∏ d ∈ Finset.Icc 2 n, (d * (Finset.Icc 2 d).sup (fun j => 4 * j ^ 2))
-    ∃ (ξ : ℝ) (r₀ c C : ℕ → ℚ),
+    let τ : ℕ → ℕ := fun d => 4 * d ^ 2
+    ∃ (ξ : ℝ) (r₀ : ℕ → ℚ) (cApprox : ℕ → ℕ → ℚ) (C : ℕ → ℚ),
       (5 : ℝ) / 4 < ξ ∧ ξ < (7 : ℝ) / 4 ∧
-      (∀ n ≥ 1, (0 : ℚ) < c n ∧ (0 : ℚ) < C n) ∧
-      (∀ n ≥ 1, C n = 2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (E n : ℚ) + (n : ℚ) + 3 / 2) ∧
-      ComputableRat r₀ ∧ ComputableRat c ∧ ComputableRat C ∧
+      ComputableRat r₀ ∧ ComputableRat₂ cApprox ∧ ComputableRat C ∧
+      (∀ n ≥ 1,
+        (0 : ℚ) < exactArchC τ n ∧
+        C n = exactArchC τ n ∧
+        exactArchC τ n =
+          2 * (n : ℚ) * ((n : ℚ) + 3 / 2) ^ 2 * (exactExpE τ n : ℚ) + (n : ℚ) + 3 / 2 ∧
+        (0 : ℝ) < exactArchc τ n ∧
+        (∀ M ≥ 1,
+          (0 : ℚ) < cApprox n M ∧ (cApprox n M : ℝ) ≤ exactArchc τ n ∧
+          |exactArchc τ n - (cApprox n M : ℝ)| < (2 : ℝ)⁻¹ ^ M)) ∧
       (∀ M ≥ 1, |ξ - (r₀ M : ℝ)| < (2 : ℝ)⁻¹ ^ M) ∧
       IsRealTNumber ξ ∧
       (∀ d ≥ 2, ((4 * d ^ 2 - 1 : ℕ) : EReal) ≤ realKoksmaWStar ξ d ∧
                 realKoksmaWStar ξ d ≤ koksmaWStar (ξ : ℂ) d ∧
                 koksmaWStar (ξ : ℂ) d ≤ mahlerW (ξ : ℂ) d) ∧
       (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-        (c n : ℝ) * (polyHeight P : ℝ) ^ (-(C n : ℝ)) ≤ |Polynomial.aeval ξ P|) ∧
+        exactArchc τ n * (polyHeight P : ℝ) ^ (-(exactArchC τ n : ℝ)) ≤
+          |Polynomial.aeval ξ P|) ∧
       (let ζ : ℂ := (ξ : ℂ) + Complex.I;
         ζ.im ≠ 0 ∧
         IsComplexTNumber ζ ∧
         (∀ d ≥ 2, (((4 * d ^ 2 - 2 : ℕ) : ℝ) / 2 : EReal) ≤ mahlerW ζ (2 * d)) ∧
         (∀ n ≥ 1, ∀ P : Polynomial ℤ, P ≠ 0 → P.natDegree ≤ n →
-          ((c (2 * n) : ℝ) / ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (C (2 * n) : ℝ)))) *
-            (polyHeight P : ℝ) ^ (-(2 * (C (2 * n) : ℝ) + 1)) ≤ ‖Polynomial.aeval ζ P‖)) := by
-  let τ : ℕ → ℕ := fun d => 4 * d ^ 2
+          (exactArchc τ (2 * n) /
+            ((3 : ℝ) ^ (n + 1) * (4 : ℝ) ^ ((2 * n + 2 : ℝ) * (exactArchC τ (2 * n) : ℝ)))) *
+            (polyHeight P : ℝ) ^ (-(2 * (exactArchC τ (2 * n) : ℝ) + 1)) ≤
+              ‖Polynomial.aeval ζ P‖)) := by
+  intro τ
   have hτ : ∀ d ≥ 2, 4 * d ^ 2 ≤ τ d := fun _ _ => le_rfl
-  have hτc : Computable τ := by
-    have hmul : Primrec (fun d : ℕ => 4 * (d * d)) :=
-      Primrec.nat_mul.comp (Primrec.const 4) (Primrec.nat_mul.comp Primrec.id Primrec.id)
-    have heq : τ = fun d : ℕ => 4 * (d * d) := by
-      funext d; dsimp [τ]; ring
-    rw [heq]
-    exact hmul.to_comp
-  rcases theorem_1_1_and_cor_1_2_strict τ hτ with
-    ⟨Φ, c, C, L, r, _, _, hrange, hpos, hCeq, hcomp, happrox, hreal, _, _, hcomplex⟩
-  rcases hcomp hτc with ⟨hc_comp, hC_comp, hL_comp, hr_comp⟩
+  rcases theorem_main with
+    ⟨cApproxF, CF, rF, _, _, _, hcApproxF_comp, hCF_comp, hrF_comp, _, _, _, hmain⟩
+  rcases hmain τ hτ with ⟨hArchConst, _, _, hArchObj, _⟩
+  rcases hArchObj with ⟨Φ, _, _, hrange, happrox, hreal, _, _, hcomplex⟩
+  let tauPref : ℕ → List ℕ := fun k => List.ofFn (fun i : Fin k => τ i)
   let ε0 : ℕ → Bool := fun _ => false
-  let r₀ : ℕ → ℚ := fun M => r (List.replicate (L M) false) M
-  have hrep_eq : ∀ M, List.ofFn (fun _ : Fin (L M) => false) = List.replicate (L M) false := by
+  let r₀ : ℕ → ℚ := fun M => rF (tauPref (M + 2)) (List.replicate M false) M
+  let cApprox : ℕ → ℕ → ℚ := fun n M => cApproxF (tauPref (n + 1)) n M
+  let C : ℕ → ℚ := fun n => CF (tauPref (n + 1)) n
+  have htauPref_prim : Primrec tauPref := by
+    have hstep : Primrec (fun p : ℕ × (ℕ × List ℕ) =>
+        (p.2.1 + 1, 4 * (p.2.1 * p.2.1) :: p.2.2)) :=
+      Primrec.pair
+        (Primrec.succ.comp (Primrec.fst.comp Primrec.snd))
+        (Primrec.list_cons.comp
+          (Primrec.nat_mul.comp (Primrec.const 4)
+            (Primrec.nat_mul.comp (Primrec.fst.comp Primrec.snd) (Primrec.fst.comp Primrec.snd)))
+          (Primrec.snd.comp Primrec.snd))
+    have hiter : Primrec (fun k : ℕ =>
+        ((fun st : ℕ × List ℕ => (st.1 + 1, 4 * (st.1 * st.1) :: st.2))^[k] (0, ([] : List ℕ))).2.reverse) :=
+      Primrec.list_reverse.comp
+        (Primrec.snd.comp
+          (Primrec.nat_iterate Primrec.id (Primrec.const (0, ([] : List ℕ))) hstep))
+    have hiter_eq : ∀ k : ℕ,
+        ((fun st : ℕ × List ℕ => (st.1 + 1, 4 * (st.1 * st.1) :: st.2))^[k] (0, ([] : List ℕ))) =
+          (k, (tauPref k).reverse) := by
+      intro k
+      induction k with
+      | zero => simp [tauPref]
+      | succ n ih =>
+        rw [Function.iterate_succ_apply', ih]
+        refine Prod.ext rfl ?_
+        have hsq : 4 * (n * n) = τ n := by dsimp [τ]; ring
+        rw [hsq]
+        have hofFn : tauPref (n + 1) = tauPref n ++ [τ n] := by
+          apply List.ext_getElem
+          · simp [tauPref]
+          · intro i h1 h2
+            simp only [tauPref, List.getElem_ofFn, List.getElem_append, List.length_ofFn,
+              List.getElem_singleton]
+            split_ifs with hi
+            · rfl
+            · have h1' : i < n + 1 := by simpa [tauPref] using h1
+              have hi' : i = n := by omega
+              subst hi'
+              rfl
+        rw [hofFn, List.reverse_append, List.reverse_singleton, List.singleton_append]
+    have heq : tauPref = fun k : ℕ =>
+        ((fun st : ℕ × List ℕ => (st.1 + 1, 4 * (st.1 * st.1) :: st.2))^[k] (0, ([] : List ℕ))).2.reverse := by
+      funext k
+      rw [hiter_eq k, List.reverse_reverse]
+    rw [heq]
+    exact hiter
+  have hrep_prim : Primrec (fun k : ℕ => List.replicate k false) := by
+    have hrec : Primrec (fun k : ℕ => (fun acc : List Bool => false :: acc)^[k] ([] : List Bool)) :=
+      Primrec.nat_iterate Primrec.id (Primrec.const ([] : List Bool))
+        (Primrec.list_cons.comp (Primrec.const false) Primrec.snd)
+    have heq : (fun k : ℕ => List.replicate k false) =
+        (fun k : ℕ => (fun acc : List Bool => false :: acc)^[k] ([] : List Bool)) := by
+      funext k
+      induction k with
+      | zero => rfl
+      | succ n ih =>
+        rw [List.replicate_succ, Function.iterate_succ_apply', ← ih]
+    rw [heq]
+    exact hrec
+  have hrep_eq : ∀ M, List.ofFn (fun _ : Fin M => false) = List.replicate M false := by
     intro M
     apply List.ext_getElem
     · simp
     · intro i h1 h2
       simp
-  have hrep_comp : Computable (fun M : ℕ => List.replicate (L M) false) := by
-    have hrep_prim : Primrec (fun k : ℕ => List.replicate k false) := by
-      have hrec : Primrec (fun k : ℕ => (fun acc : List Bool => false :: acc)^[k] ([] : List Bool)) :=
-        Primrec.nat_iterate Primrec.id (Primrec.const ([] : List Bool))
-          (Primrec.list_cons.comp (Primrec.const false) Primrec.snd)
-      have heq : (fun k : ℕ => List.replicate k false) =
-          (fun k : ℕ => (fun acc : List Bool => false :: acc)^[k] ([] : List Bool)) := by
-        funext k
-        induction k with
-        | zero => rfl
-        | succ n ih =>
-          rw [List.replicate_succ, Function.iterate_succ_apply', ← ih]
-      rw [heq]
-      exact hrec
-    exact hrep_prim.to_comp.comp hL_comp
-  have hr₀_comp : ComputableRat r₀ := by
-    refine ⟨?_, ?_⟩
-    · exact hr_comp.1.comp hrep_comp Computable.id
-    · exact hr_comp.2.comp hrep_comp Computable.id
-  refine ⟨Φ ε0, r₀, c, C, (hrange ε0).1, (hrange ε0).2, hpos, hCeq, hr₀_comp, hc_comp, hC_comp, ?_,
-    (hreal ε0).1, (hreal ε0).2.1, (hreal ε0).2.2, hcomplex ε0⟩
+  have hr₀_comp : ComputableRat r₀ :=
+    computableRat_archR_spec rF hrF_comp tauPref htauPref_prim
+      (fun k => List.replicate k false) hrep_prim
+  have hcApprox_comp : ComputableRat₂ cApprox :=
+    computableRat₂_archCApprox_spec cApproxF hcApproxF_comp tauPref htauPref_prim
+  have hC_comp : ComputableRat C := by
+    have htau1 : Computable (fun n : ℕ => tauPref (n + 1)) :=
+      (htauPref_prim.comp Primrec.succ).to_comp
+    exact ⟨hCF_comp.1.comp htau1 Computable.id, hCF_comp.2.comp htau1 Computable.id⟩
+  refine ⟨Φ ε0, r₀, cApprox, C, (hrange ε0).1, (hrange ε0).2, hr₀_comp, hcApprox_comp, hC_comp,
+    hArchConst, ?_, (hreal ε0).1, (hreal ε0).2.1, (hreal ε0).2.2, hcomplex ε0⟩
   intro M hM
   have h := happrox ε0 M hM
-  simpa [r₀, ε0, hrep_eq M] using h
+  change |Φ ε0 - (rF (tauPref (M + 2)) (List.ofFn (fun _ : Fin M => false)) M : ℝ)| < (2 : ℝ)⁻¹ ^ M at h
+  rw [hrep_eq M] at h
+  exact h
 
 end EffectiveMahlerTNumbers
