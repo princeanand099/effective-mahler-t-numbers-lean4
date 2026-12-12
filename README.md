@@ -8,7 +8,7 @@ $$
 \Phi : \{0,1\}^{\mathbb{N}} \to \left(\frac{5}{4}, \frac{7}{4}\right), \qquad \Phi_{\mathbb{C}}(\varepsilon) = \Phi(\varepsilon) + i \in \mathbb{C} \setminus \mathbb{R}, \qquad \Phi_p : \{0,1\}^{\mathbb{N}} \to \mathbb{Z}_p
 $$
 
-(for every prime $`p`$) whose images are Cantor sets of real, non-real complex, and $`p`$-adic Mahler $`T`$-numbers satisfying $`\tau_d - 1 \le w_d^{*,\mathbb{R}}(\xi) \le w_d^*(\xi) \le w_d(\xi)`$ for real $`\xi`$, $`w_{2d}(\zeta) \ge (\tau_d - 2)/2`$ for complex $`\zeta`$, and $`\tau_d - 1 \le w_d^*(\xi) \le w_d(\xi)`$ (over algebraic $`\alpha \in \mathbb{Q}_p`$, for $`p`$-adic $`\xi`$, for all $`d \ge 2`$.
+(for every prime $`p`$) whose images are Cantor sets of real, non-real complex, and $`p`$-adic Mahler $`T`$-numbers satisfying $`\tau_d - 1 \le w_d^{*,\mathbb{R}}(\xi) \le w_d^*(\xi) \le w_d(\xi)`$ for real $`\xi`$, $`w_{2d}(\zeta) \ge (\tau_d - 2)/2`$ for complex $`\zeta`$, and $`\tau_d - 1 \le w_d^*(\xi) \le w_d(\xi)`$ (over algebraic $`\alpha \in \mathbb{Q}_p`$) for $`p`$-adic $`\xi`$, for all $`d \ge 2`$.
 
 
 
