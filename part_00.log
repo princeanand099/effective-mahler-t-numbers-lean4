@@ -1,0 +1,54 @@
+COMMIT=f8eecbc39c8ca4663b1c4089d84eef7cbcbc97b4
+TIMESTAMP=2026-12-12T15:03:00Z
+=== 0. STATEMENT LOCK ===
+comparator/ChallengeDefs.lean: OK
+comparator/Challenge.lean: OK
+comparator.json: OK
+=== 1. LAKE BUILD ===
+⚠ [3019/3022] Built Challenge (1.9s)
+warning: comparator/Challenge.lean:50:8: declaration uses `sorry`
+✔ [3021/3022] Built Solution (1.0s)
+Build completed successfully (3022 jobs).
+LAKE_BUILD_EXIT=0
+=== 2. STATIC HYGIENE CHECK ===
+HYGIENE_CHECK_PASSED (0 forbidden constructs)
+=== 3. AXIOM AUDIT ===
+'EffectiveMahlerTNumbers.theorem_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computableRat_archCApproxUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computableRat₂_archCFUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computableRat_archRFUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computableRat_padicCApproxUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computableRat₂_padicCFUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.computable_padicBFUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.corollary_1_2_i' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_1_and_cor_1_2_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_3_computable_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.realKoksmaWStar_le_koksmaWStar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_1_and_cor_1_2_computable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_3_computable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_1_and_cor_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_4_arch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.theorem_1_4_padic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.lemma_2_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.lemma_2_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.primorial_le_four_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EffectiveMahlerTNumbers.lcm_range_le_sixteen_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== 4. LAKE COMPARATOR (DEFAULT LEAN + CON-LECHE) ===
+Running lake comparator with default Lean kernel + con-leche (/home/runner/.elan/toolchains/leanprover--lean4---v4.35.0/bin/con-leche)
+Resolving dependencies
+Building Challenge
+⚠ [2256/2257] Replayed Challenge
+warning: comparator/Challenge.lean:50:8: declaration uses `sorry`
+Build completed successfully (2257 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, EffectiveMahlerTNumbers.theorem_main, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+Build completed successfully (3017 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, EffectiveMahlerTNumbers.theorem_main, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+Running con-leche kernel on solution
+con-leche: accepted 54115 declarations (--verified)
+con-leche kernel accepts the solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
+LAKE_COMPARATOR_EXIT=0
